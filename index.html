@@ -12,9 +12,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Grenze+Gotisch:wght@600;800&display=swap">
+<style>
+/* The game's own fonts, served with it (fonts/), so opening the game asks no other site for anything: Barlow Semi
+   Condensed and Grenze Gotisch, under the SIL Open Font License (fonts/OFL-*.txt), trimmed to Latin. */
+@font-face{font-family:'Barlow Semi Condensed';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/BarlowSemiCondensed-Medium.woff) format('woff')}
+@font-face{font-family:'Barlow Semi Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/BarlowSemiCondensed-SemiBold.woff) format('woff')}
+@font-face{font-family:'Barlow Semi Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/BarlowSemiCondensed-Bold.woff) format('woff')}
+@font-face{font-family:'Grenze Gotisch';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/GrenzeGotisch-ExtraBold.woff) format('woff')}
+</style>
 <style>
 /* the page runs edge to edge on phones: keep clear of the notch and the home bar */
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}

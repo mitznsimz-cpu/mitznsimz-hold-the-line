@@ -571,6 +571,8 @@ function showCredits(from) {
     ext('https://dnd.wizards.com/resources/systems-reference-document', 'https://dnd.wizards.com/resources/systems-reference-document') + '. ' +
     'The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at ' +
     ext('https://creativecommons.org/licenses/by/4.0/legalcode', 'https://creativecommons.org/licenses/by/4.0/legalcode') + '.</p>' +
+    '<p class="legal">The fonts, Barlow Semi Condensed by Jeremy Tribby and Grenze Gotisch by Omnibus-Type, are served with the game under the SIL Open Font License 1.1. ' +
+    'The game asks no other site for anything; the links above open only if you follow them.</p>' +
     '<div class="btnrow"><button class="primary" id="btnBack" type="button">Back</button></div></div>';
   o.hidden = false;
   $('btnBack').addEventListener('click', () => showTavern(from));

@@ -24,7 +24,7 @@ const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.
 const SETTINGS = 'htl-settings-v1';
 
 /* ---------- a tiny static server, so the game is served from a sub-folder as on GitHub Pages ---------- */
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff' };
 function serve() {
   const server = http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split('?')[0]);
@@ -279,6 +279,21 @@ test('a cellar is shared only once beaten on Medium: Simz’s trial seals it, it
   await page.waitForSelector('#btnGames');
   if ((await info(page)).phase === 'won') assert(await page.evaluate(() => !!camp.trophies.guestCellar), 'A guest cellar');
   await page.click('#btnGames'); assert(await page.$('#btnImportCellar'), 'back at the list');
+  assert(!page.errors.length, page.errors.join('\n'));
+  await page.ctx.close();
+});
+test('privacy: opening the game and playing a battle asks no other site for anything, and the fonts are the game’s own', async () => {
+  const page = await open({ campaign: true }), out = [];
+  page.on('request', r => { const u = r.url(); if (!/^(data|blob):/.test(u) && new URL(u).origin !== new URL(page.url()).origin) out.push(u); });
+  await page.reload(); await page.waitForFunction(() => window.HTL_VIEW);
+  await page.evaluate(() => document.fonts.ready);
+  const fonts = await page.evaluate(() => [document.fonts.check('800 20px "Grenze Gotisch"'), document.fonts.check('500 16px "Barlow Semi Condensed"'),
+    document.fonts.check('700 16px "Barlow Semi Condensed"'), [...document.fonts].filter(f => f.status === 'loaded').length]);
+  assert(fonts.slice(0, 3).every(Boolean) && fonts[3] >= 2, 'the fonts load from the game: ' + JSON.stringify(fonts));
+  await page.click('#btnCredits').catch(() => {}); await page.click('#btnBack').catch(() => {});
+  await battle(page, 'cellar', 'forge');
+  await page.waitForFunction(() => window.HTL_VIEW.info().time > 4, null, { timeout: 20000 });
+  assert(!out.length, 'asked other sites: ' + out.join(', '));
   assert(!page.errors.length, page.errors.join('\n'));
   await page.ctx.close();
 });
