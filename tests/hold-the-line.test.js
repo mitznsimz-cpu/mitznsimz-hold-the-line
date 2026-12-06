@@ -1677,6 +1677,35 @@ test('every trophy has a plaque, mounting a mini the pack has or an emblem that 
   for (const id of Object.keys(P.PLAQUES)) assert.ok(TR.some(t => t.id === id), 'a plaque for a trophy that does not exist: ' + id);
 });
 
+// ---------- privacy: the game asks no other site for anything ----------
+test('privacy: nothing the page loads comes from another site; outside addresses are only links a player follows', () => {
+  const page = read('index.html');
+  const loads = [...page.matchAll(/<(?:script|link|img|iframe|source|audio|video)\b[^>]*\b(?:src|href)="([^"]+)"/g)].map(m => m[1]);
+  for (const u of loads) assert.ok(!/^(https?:)?\/\//.test(u), 'the page loads ' + u + ' from another site');
+  for (const m of page.matchAll(/url\(([^)]+)\)/g)) assert.ok(!/^['"]?(https?:)?\/\//.test(m[1]), 'the styles load ' + m[1]);
+  assert.ok(!/googleapis|gstatic/.test(page), 'no Google Fonts');
+  const code = ['sw.js', 'sim.js', 'simz.js', 'modes.js', 'cellars.js', 'campaign.js', 'motion.js', 'sound.js', 'mitznsimz_minis.js', 'msdd_materials.js']
+    .concat(fs.readdirSync(path.join(dir, 'view')).map(f => 'view/' + f));
+  for (const f of code) {
+    const src = read(f);
+    for (const m of src.matchAll(/\b(fetch|importScripts|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\s*\(\s*([^)]{0,80})/g))
+      assert.ok(!/https?:/.test(m[2]), f + ' asks another site: ' + m[0]);
+    for (const m of src.matchAll(/https?:\/\/[^'"\s)]+/g)) {
+      const before = src.slice(Math.max(0, m.index - 300), m.index);
+      assert.ok(/LINKS|ext\(|href|\/\/|\*|github\.com\/mitznsimz|dnd\.wizards|creativecommons/.test(before) || /creativecommons|wizards|github/.test(m[0]), f + ': an outside address that isn\'t a link: ' + m[0]);
+    }
+  }
+  const sw = read('sw.js');
+  assert.ok(/url\.origin !== self\.location\.origin\) return/.test(sw), 'the offline worker handles only the game\'s own site');
+});
+test('privacy: the fonts are served with the game, each with its licence, and the offline worker keeps them', () => {
+  const page = read('index.html'), sw = read('sw.js');
+  const faces = [...page.matchAll(/src:url\((fonts\/[^)]+)\)/g)].map(m => m[1]);
+  assert.strictEqual(faces.length, 4, 'Barlow Semi Condensed 500, 600, 700 and Grenze Gotisch 800, the weights the game uses');
+  for (const f of faces) { assert.ok(fs.statSync(path.join(dir, f)).size > 10000, f); assert.ok(sw.indexOf("'" + f + "'") >= 0, 'the offline worker keeps ' + f); }
+  for (const l of ['fonts/OFL-BarlowSemiCondensed.txt', 'fonts/OFL-GrenzeGotisch.txt']) assert.ok(/SIL Open Font License/.test(read(l)), l);
+});
+
 // ---------- offline ----------
 test('the offline worker keeps every file the page loads, and only those', () => {
   const page = read('index.html'), sw = read('sw.js');

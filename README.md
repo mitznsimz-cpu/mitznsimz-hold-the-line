@@ -43,7 +43,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000/
 ```
 
-The only things fetched from the internet are two Google Fonts. If they can't load, the game uses fallback fonts.
+The game asks no other site for anything: its two fonts, Barlow Semi Condensed and Grenze Gotisch, are served with it from `fonts/` (SIL Open Font License, the licences beside them), so nobody's address goes to Google or anyone else by opening it. The only outside addresses are links a player chooses to follow. A test checks this.
 
 ## Tests
 
