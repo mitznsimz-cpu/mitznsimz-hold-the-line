@@ -20,7 +20,7 @@ var HTL = (function (P) {
     for (const tok of str.split(/\s+/)) {
       if (!tok) continue;
       const m = /^([A-Za-z]+):(\d+)(?:\*(\d+))?(?:@(\d+))?$/.exec(tok);
-      if (!m || !MONSTERS[m[1]]) throw new Error('Hold the Line: bad spawn token "' + tok + '"');
+      if (!m || !Object.prototype.hasOwnProperty.call(MONSTERS, m[1])) throw new Error('Hold the Line: bad spawn token "' + String(tok).slice(0, 40) + '"'); // own monsters only: never constructor or __proto__
       out.push({ type: m[1], at: +m[2], count: m[3] ? +m[3] : 1, door: m[4] != null ? +m[4] : null });
     }
     return out;

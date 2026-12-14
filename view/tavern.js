@@ -77,12 +77,12 @@ function drawRegulars() {
 function battleCard(b, i, list) {
   const st = CAMP.stars(camp, b.id), open = CAMP.unlocked(camp, b.id);
   const prev = HTL.battleById(i > 0 ? list[i - 1] : CAMP.HOUSE_OPENS); // the house's first battle opens with the Red Wyrm's Lair
-  const meta = (b.map !== 'classic' ? HTL.MAPS[b.map].name + ' · ' : '') + 'Monster levels ' + b.levels[0] + '–' + b.levels[1] + ' · ' + b.monsters.length + ' kinds · ' + b.waves.length + ' waves';
+  const meta = (b.map !== 'classic' ? esc(HTL.MAPS[b.map].name) + ' · ' : '') + 'Monster levels ' + b.levels[0] + '–' + b.levels[1] + ' · ' + b.monsters.length + ' kinds · ' + b.waves.length + ' waves';
   return '<button class="battle' + (open ? '' : ' locked') + '" type="button" data-id="' + b.id + '"' + (open ? '' : ' disabled') +
-    ' aria-label="Battle ' + (i + 1) + ': ' + b.name + (open ? (st ? ', ' + st + ' of 3 stars' : '') : ', opens when ' + prev.name + ' is won') + '">' +
+    ' aria-label="Battle ' + (i + 1) + ': ' + esc(b.name) + (open ? (st ? ', ' + st + ' of 3 stars' : '') : ', opens when ' + esc(prev.name) + ' is won') + '">' +
     '<canvas aria-hidden="true"></canvas>' +
-    '<span class="b-name"><span class="b-num">' + (i + 1) + '</span>' + b.name + (st ? starRow(st) : '') + '</span>' +
-    '<span class="b-meta">' + (open ? meta : 'Win ' + prev.name + ' to open') + '</span></button>';
+    '<span class="b-name"><span class="b-num">' + (i + 1) + '</span>' + esc(b.name) + (st ? starRow(st) : '') + '</span>' +
+    '<span class="b-meta">' + (open ? meta : 'Win ' + esc(prev.name) + ' to open') + '</span></button>';
 }
 function showCellar(from) {
   const o = $('overlay');
@@ -246,8 +246,8 @@ function partyStrip(types) {
 function drawStripMinis() { document.querySelectorAll('#overlay .party.fixed .regular canvas').forEach(c => miniInto(c, c.parentNode.dataset.t, 40)); }
 function showDaily(from) {
   const o = $('overlay'), date = today(), id = MODES.dailyId(date), b = HTL.battleById(id), d = camp.modes.daily[date];
-  o.innerHTML = '<div class="panel wide" role="dialog" aria-labelledby="ovTitle"><span class="eyebrow">' + date + ' · ' + HTL.MAPS[b.map].name + '</span><h2 id="ovTitle">The Daily Challenge</h2>' +
-    '<p class="persona"><span>Mitz:</span> ' + b.line + '</p>' +
+  o.innerHTML = '<div class="panel wide" role="dialog" aria-labelledby="ovTitle"><span class="eyebrow">' + date + ' · ' + esc(HTL.MAPS[b.map].name) + '</span><h2 id="ovTitle">The Daily Challenge</h2>' +
+    '<p class="persona"><span>Mitz:</span> ' + esc(b.line) + '</p>' +
     '<p class="diff-line">Medium, ' + b.waves.length + ' waves, and none of the tavern’s help. The score is 10 for each monster slain, 100 for each life kept, and 500 for a win. A new battle comes at midnight (UTC).' +
     (d ? ' Your best today: <b>' + d.score + '</b>' + (d.won ? ', and a win' : '') + '.' : '') + '</p>' +
     '<h3 class="pick">Today’s party</h3>' + partyStrip(b.party) +
@@ -267,8 +267,8 @@ function showReverse(from) {
     '<p class="lede">Pick a monster, then tap a door to send it. Your purse starts at ' + R.purse + ' and gains ' + R.income + ' a round; you have ' + R.rounds + ' rounds. Take every life and the tavern is yours. A steady trickle won’t do it: a crowd at the right door might.</p>' +
     '<div class="battles">' + CAMP.CELLAR.map(id => HTL.battleById(id)).map((b, i) => {
       const open = CAMP.won(camp, b.id), ok = !!taken[b.id];
-      return '<button class="battle' + (open ? '' : ' locked') + '" type="button" data-id="' + b.id + '"' + (open ? '' : ' disabled') + ' aria-label="' + b.name + (ok ? ', taken' : open ? '' : ', win it first') + '"><canvas aria-hidden="true"></canvas>' +
-        '<span class="b-name"><span class="b-num">' + (i + 1) + '</span>' + b.name + (ok ? '<span class="solved">Taken</span>' : '') + '</span><span class="b-meta">' + (open ? 'Simz keeps it with ' + HTL.battleById(MODES.reverseId(b.id)).party.length + ' heroes' : 'Win it in the cellar first') + '</span></button>';
+      return '<button class="battle' + (open ? '' : ' locked') + '" type="button" data-id="' + b.id + '"' + (open ? '' : ' disabled') + ' aria-label="' + esc(b.name) + (ok ? ', taken' : open ? '' : ', win it first') + '"><canvas aria-hidden="true"></canvas>' +
+        '<span class="b-name"><span class="b-num">' + (i + 1) + '</span>' + esc(b.name) + (ok ? '<span class="solved">Taken</span>' : '') + '</span><span class="b-meta">' + (open ? 'Simz keeps it with ' + HTL.battleById(MODES.reverseId(b.id)).party.length + ' heroes' : 'Win it in the cellar first') + '</span></button>';
     }).join('') + '</div>' +
     '<div class="btnrow" style="margin-top:14px"><button class="secondary" id="btnBack" type="button">Back</button></div></div>';
   o.hidden = false;
@@ -285,7 +285,7 @@ function showPuzzles(from) {
       const n = i + 1, b = HTL.battleById(MODES.puzzleId(n)), ok = !!solved[n];
       const kit = Object.keys(p.heroes).map(t => p.heroes[t] + ' × ' + PACK.heroes[t].name).join(', ');
       return '<button class="battle" type="button" data-id="' + b.id + '" aria-label="Puzzle ' + n + ': ' + p.name + (ok ? ', solved' : '') + '"><canvas aria-hidden="true"></canvas>' +
-        '<span class="b-name"><span class="b-num">' + n + '</span>' + p.name + (ok ? '<span class="solved">Solved</span>' : '') + '</span><span class="b-meta">' + HTL.MAPS[b.map].name + ' · ' + kit + '</span></button>';
+        '<span class="b-name"><span class="b-num">' + n + '</span>' + p.name + (ok ? '<span class="solved">Solved</span>' : '') + '</span><span class="b-meta">' + esc(HTL.MAPS[b.map].name) + ' · ' + kit + '</span></button>';
     }).join('') + '</div>' +
     '<div class="btnrow" style="margin-top:14px"><button class="secondary" id="btnBack" type="button">Back</button></div></div>';
   o.hidden = false;
@@ -296,8 +296,8 @@ function showPuzzles(from) {
 }
 function showPuzzle(id, from) {
   const o = $('overlay'), b = HTL.battleById(id), kit = Object.keys(b.puzzle.heroes);
-  o.innerHTML = '<div class="panel wide" role="dialog" aria-labelledby="ovTitle"><span class="eyebrow">Puzzle ' + b.index + ' · ' + HTL.MAPS[b.map].name + '</span><h2 id="ovTitle">' + b.name + '</h2>' +
-    '<p class="persona"><span>' + b.by + ':</span> ' + b.line + '</p>' +
+  o.innerHTML = '<div class="panel wide" role="dialog" aria-labelledby="ovTitle"><span class="eyebrow">Puzzle ' + b.index + ' · ' + esc(HTL.MAPS[b.map].name) + '</span><h2 id="ovTitle">' + esc(b.name) + '</h2>' +
+    '<p class="persona"><span>' + esc(b.by) + ':</span> ' + esc(b.line) + '</p>' +
     '<p class="diff-line">' + b.waves.length + ' waves and one life. Place your heroes while the cellar is quiet; the first wave comes after a few rounds. Tap a mini on the mat to see what it does; the next wave’s doors show on the mat between waves.</p>' +
     '<h3 class="pick">Your heroes</h3>' + partyStrip(kit) +
     '<div class="btnrow"><button class="primary" id="btnGo" type="button">Start the puzzle</button><button class="secondary" id="btnBack" type="button">Back</button></div></div>';
@@ -316,14 +316,14 @@ function showTrophies(from, tab) {
   let body = '';
   if (tab === 'trophies') {
     body = '<div class="trophies">' + CAMP.TROPHIES.map(t => { const got = camp.trophies[t.id];
-      return '<div class="trophy' + (got ? ' got' : '') + '"><canvas class="plaque" data-p="' + t.id + '" aria-hidden="true"></canvas><div><b>' + t.name + '</b><span>' + t.text + '</span><em>' + (got ? 'Won ' + got : (t.reward ? '+' + t.reward + ' takings' : '')) + '</em></div></div>'; }).join('') + '</div>';
+      return '<div class="trophy' + (got ? ' got' : '') + '"><canvas class="plaque" data-p="' + t.id + '" aria-hidden="true"></canvas><div><b>' + t.name + '</b><span>' + t.text + '</span><em>' + (got ? 'Won ' + esc(got) : (t.reward ? '+' + t.reward + ' takings' : '')) + '</em></div></div>'; }).join('') + '</div>';
   } else if (tab === 'beasts') {
     const where = t => { const b = HTL.BATTLES.find(x => x.monsters.indexOf(t) >= 0); return b ? b.name : ''; };
     body = '<p class="lede">' + met.length + ' of ' + Object.keys(M).length + ' met.</p><div class="beasts">' + Object.keys(M).sort((a, b) => M[a].level - M[b].level).map(t => {
       const s = camp.seen.monsters[t];
-      if (!s) return '<div class="beast unmet"><div class="b-fig">?</div><div><b>Not yet met</b><span>Lurks in ' + where(t) + '.</span></div></div>';
+      if (!s) return '<div class="beast unmet"><div class="b-fig">?</div><div><b>Not yet met</b><span>Lurks in ' + esc(where(t)) + '.</span></div></div>';
       const st = PACK.monsters[t];
-      return '<div class="beast"><canvas data-t="' + t + '" aria-hidden="true"></canvas><div><b>' + st.name + '</b><span class="beast-stats">Level ' + M[t].level + ' · ' + st.hp + ' HP · AC ' + st.ac + ' · slain ' + s.slain + '</span><span>' + HTL.describe(t) + '</span></div></div>';
+      return '<div class="beast"><canvas data-t="' + t + '" aria-hidden="true"></canvas><div><b>' + st.name + '</b><span class="beast-stats">Level ' + M[t].level + ' · ' + st.hp + ' HP · AC ' + st.ac + ' · slain ' + num(s.slain) + '</span><span>' + HTL.describe(t) + '</span></div></div>';
     }).join('') + '</div>';
   } else {
     const ros = CAMP.roster(camp), joinsAfter = t => { for (const id in CAMP.JOINS) if (CAMP.JOINS[id].indexOf(t) >= 0) return HTL.battleById(id).name; return ''; };
@@ -331,7 +331,7 @@ function showTrophies(from, tab) {
       const h = PACK.heroes[t], paths = HTL.PATHS[t] ? Object.values(HTL.PATHS[t]).map(p => p.name).join(' or ') : '';
       if (ros.indexOf(t) < 0) return '<div class="beast unmet"><div class="b-fig">?</div><div><b>Not at the tavern yet</b><span>Joins after you win ' + joinsAfter(t) + '.</span></div></div>';
       const placed = (camp.seen.heroes[t] || {}).placed || 0;
-      return '<div class="beast"><canvas data-t="' + t + '" aria-hidden="true"></canvas><div><b>' + h.name + '</b><span class="beast-stats">' + h.cost + ' gold · ' + h.hp + ' HP · AC ' + h.ac + ' · placed ' + placed + '</span><span>' + HTL.describe(t) + '</span>' +
+      return '<div class="beast"><canvas data-t="' + t + '" aria-hidden="true"></canvas><div><b>' + h.name + '</b><span class="beast-stats">' + h.cost + ' gold · ' + h.hp + ' HP · AC ' + h.ac + ' · placed ' + num(placed) + '</span><span>' + HTL.describe(t) + '</span>' +
         (paths ? '<span class="beast-stats">At level 3: ' + paths + '</span>' : '') + '</div></div>';
     }).join('') + '</div>';
   }
@@ -406,17 +406,17 @@ function drawStrips() {
   });
 }
 /* ---------- the common room: pick the party and the difficulty, with the cats' suggestions ---------- */
-const DIFF_KEY = 'mitzsimz.holdTheLine.difficulty';
-function loadDiff() { try { const v = localStorage.getItem(DIFF_KEY); return HTL.DIFFICULTY[v] ? v : 'medium'; } catch (e) { return 'medium'; } }
+const DIFF_KEY = CAMP.STORE.difficulty;
+function loadDiff() { try { const v = localStorage.getItem(DIFF_KEY); return typeof v === 'string' && Object.prototype.hasOwnProperty.call(HTL.DIFFICULTY, v) ? v : 'medium'; } catch (e) { return 'medium'; } }
 function saveDiff(v) { try { localStorage.setItem(DIFF_KEY, v); } catch (e) { /* not remembered: fine */ } }
 function showParty(battleId, from) {
   const o = $('overlay'), b = HTL.battleById(battleId), roster = CAMP.roster(camp), sug = HTL.suggestLoadout(battleId, roster);
   const choose = !b.mode || b.mode === 'cellar'; // the modes are played on Medium; the campaign and cellars of your own at any difficulty
   let pick = sug.pick.slice(), diff = choose ? loadDiff() : 'medium';
   o.innerHTML = '<div class="panel wide" role="dialog" aria-labelledby="ovTitle">' +
-    '<span class="eyebrow">' + b.name + (b.map !== 'classic' ? ' · ' + HTL.MAPS[b.map].name : '') + '</span><h2 id="ovTitle">The common room</h2>' +
+    '<span class="eyebrow">' + esc(b.name) + (b.map !== 'classic' ? ' · ' + esc(HTL.MAPS[b.map].name) : '') + '</span><h2 id="ovTitle">The common room</h2>' +
     '<p class="lede">Pick up to ' + sug.size + ' of the regulars to go down the cellar steps. Mitz and Simz have a few ideas.</p>' + tavernLine() +
-    (!choose ? '<p class="persona"><span>' + b.by + ':</span> ' + b.line + '</p><p class="diff-line" id="diffLine"></p>' :
+    (!choose ? '<p class="persona"><span>' + esc(b.by) + ':</span> ' + esc(b.line) + '</p><p class="diff-line" id="diffLine"></p>' :
     '<h3 class="pick">How hard</h3><div class="diff" role="group" aria-label="Difficulty">' +
     Object.keys(HTL.DIFFICULTY).map(k => '<button type="button" data-d="' + k + '">' + HTL.DIFFICULTY[k].name + '</button>').join('') + '</div>' +
     '<p class="diff-line" id="diffLine"></p>') +
@@ -533,8 +533,8 @@ function exportCampaign() {
 function confirmImport(got, back) {
   const o = $('overlay');
   o.innerHTML = '<div class="panel" role="dialog" aria-labelledby="ovTitle"><span class="eyebrow">Import a campaign</span><h2 id="ovTitle">Replace this campaign?</h2>' +
-    '<p><b>In this browser now:</b> ' + CAMP.summary(camp) + '.</p>' +
-    '<p><b>In the file' + (got.saved ? ', saved ' + got.saved : '') + ':</b> ' + CAMP.summary(got.campaign) + '.</p>' +
+    '<p><b>In this browser now:</b> ' + esc(CAMP.summary(camp)) + '.</p>' +
+    '<p><b>In the file' + (got.saved ? ', saved ' + esc(got.saved) : '') + ':</b> ' + esc(CAMP.summary(got.campaign)) + '.</p>' +
     '<p>The campaign here is replaced by the one in the file. Export this one first if you might want it back.</p>' +
     '<div class="btnrow"><button class="primary" id="btnReplace" type="button">Replace it</button><button class="secondary" id="btnKeep" type="button">Keep this one</button></div></div>';
   o.hidden = false;
@@ -580,7 +580,7 @@ function showCredits(from) {
 }
 function showPause() {
   const o = $('overlay'), b = HTL.battle(S);
-  o.innerHTML = '<div class="panel" role="dialog" aria-labelledby="ovTitle"><span class="eyebrow">' + b.name + ' · round ' + S.round + '</span><h2 id="ovTitle">Paused</h2>' +
+  o.innerHTML = '<div class="panel" role="dialog" aria-labelledby="ovTitle"><span class="eyebrow">' + esc(b.name) + ' · round ' + num(S.round) + '</span><h2 id="ovTitle">Paused</h2>' +
     '<p class="lede">The minis will wait. Take your time.</p>' +
     '<div class="btnrow"><button class="primary" id="btnResume" type="button">Resume</button>' +
     '<button class="secondary" id="btnRestart" type="button">Restart</button>' +
@@ -635,7 +635,7 @@ function showEnd(won) {
     r.upgrades.forEach(k => { if (!r.rooms.length || k !== 'door' && k !== 'till') gains.push('<li><b>' + CAMP.UPGRADES[k].name + '</b> can be built now.</li>'); });
   }
   o.innerHTML = '<div class="panel" role="dialog" aria-labelledby="ovTitle">' +
-    '<span class="eyebrow">' + (mode === 'endless' ? 'Endless' : (won ? 'Victory' : 'Defeat') + ' · ' + b.name) + '</span><h2 id="ovTitle">' +
+    '<span class="eyebrow">' + (mode === 'endless' ? 'Endless' : (won ? 'Victory' : 'Defeat') + ' · ' + esc(b.name)) + '</span><h2 id="ovTitle">' +
     (mode === 'endless' ? 'The long night is over' : mode === 'puzzle' ? (won ? 'Solved' : 'Not quite') : mode === 'reverse' ? (won ? 'The tavern is yours' : 'Simz held the tavern') : won ? 'The tavern stands' : 'The tavern has fallen') + '</h2>' +
     (won && r && r.stars ? '<p class="result-stars">' + starRow(r.stars) + (r.best ? '<span>Best yet</span>' : '') + '</p>' : '') +
     '<p class="persona"><span>' + (mode === 'reverse' || !won ? 'Simz' : 'Mitz') + ':</span> ' + line + '</p>' +

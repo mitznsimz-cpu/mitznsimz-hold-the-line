@@ -5,10 +5,18 @@
    Loaded after the rules (it reads HTL). */
 var HTL_CAMPAIGN = (function (HTL) {
   'use strict';
-  const VERSION = 1, KEY = 'mitzsimz.holdTheLine.campaign';
+  /* What the game keeps in this browser. Every Mitz & Simz app on mitznsimz-cpu.github.io shares one storage, so every
+     key of this game starts with PREFIX, and it never reads, writes or clears a key without it: the Encounter Tracker's
+     (enc_*, custom_monsters, custom_spells, _parser_payload and their dev_ copies) least of all. Before 1.10.4 the keys
+     were mitzsimz.holdTheLine.* and htl-settings-v1; moveOldKeys() moves those once. */
+  const PREFIX = 'htl_';
+  const STORE = { campaign: PREFIX + 'campaign', won: PREFIX + 'won', cellars: PREFIX + 'cellars', difficulty: PREFIX + 'difficulty', settings: PREFIX + 'settings' };
+  const VERSION = 1, KEY = STORE.campaign;
   const DIFFS = ['easy', 'medium', 'hard', 'deadly'];
   const B = HTL.BATTLES, IDS = B.map(b => b.id), IDX = {};
   IDS.forEach((id, i) => { IDX[id] = i; });
+  // a name from a save or a file is one of the game's own only if the table itself has it: never constructor, __proto__ and the like
+  const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
   // two campaigns: the cellar under the tavern, then the rest of the house, which opens once the Red Wyrm's Lair is won
   const CELLAR = B.filter(b => (b.stage || 1) === 1).map(b => b.id), HOUSE = B.filter(b => b.stage === 2).map(b => b.id);
   const HOUSE_OPENS = 'lair';
@@ -128,12 +136,14 @@ var HTL_CAMPAIGN = (function (HTL) {
       if (Object.keys(out).length) c.wins[id] = out;
     }
     for (const k in c.upgrades) c.upgrades[k] = num(raw.upgrades && raw.upgrades[k], 0, UPGRADES[k].levels.length);
-    for (const t of TROPHIES) if (raw.trophies && raw.trophies[t.id]) c.trophies[t.id] = String(raw.trophies[t.id]).slice(0, 10);
+    // the day each trophy was won (letters, digits and dashes, as the game writes it); anything else still counts as won, on a day unknown
+    for (const t of TROPHIES) if (raw.trophies && own(raw.trophies, t.id) && raw.trophies[t.id]) { const d = String(raw.trophies[t.id]).slice(0, 10); c.trophies[t.id] = /^[0-9A-Za-z-]+$/.test(d) ? d : 'earlier'; }
     for (const t in HTL.MONSTERS) { const m = raw.seen && raw.seen.monsters && raw.seen.monsters[t]; if (m) c.seen.monsters[t] = { slain: num(m.slain, 0, 1e9) }; }
     for (const t in HTL.HEROES) { const h = raw.seen && raw.seen.heroes && raw.seen.heroes[t]; if (h) c.seen.heroes[t] = { placed: num(h.placed, 0, 1e9) }; }
     for (const k in c.totals) c.totals[k] = num(raw.totals && raw.totals[k], 0, 1e9);
-    (Array.isArray(raw.items) ? raw.items : []).forEach(id => { if (HTL.ITEMS[id] && c.items.indexOf(id) < 0) c.items.push(id); });
-    for (const t in (raw.equip || {})) equip(c, t, raw.equip[t]);
+    (Array.isArray(raw.items) ? raw.items : []).forEach(id => { if (own(HTL.ITEMS, id) && c.items.indexOf(id) < 0) c.items.push(id); });
+    const eq = raw.equip && typeof raw.equip === 'object' ? raw.equip : {};
+    for (const t of Object.keys(eq)) equip(c, t, eq[t]);
     const md = raw.modes || {};
     c.modes.endless = num(md.endless, 0, 1e6); c.modes.rush = num(md.rush, 0, 99);
     Object.keys(md.daily || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().slice(-DAILY_KEEP).forEach(d => {
@@ -145,7 +155,7 @@ var HTL_CAMPAIGN = (function (HTL) {
     return c;
   }
   // which figure stands for a kind of hero: hers or his. Only the look changes; the rules don't.
-  function setLook(c, type, look) { if (!HTL.HEROES[type]) return false; if (look === 'f') c.looks[type] = 'f'; else delete c.looks[type]; return true; }
+  function setLook(c, type, look) { if (!own(HTL.HEROES, type)) return false; if (look === 'f') c.looks[type] = 'f'; else delete c.looks[type]; return true; }
   /* Upgrading old saves: a chain of steps, keyed on the save's version number. STEPS[n] turns a version-n save into a
      version n+1 save, so a save from any earlier version walks up the chain one step at a time, and clean() then tidies
      the result. When the shape of the save changes: raise VERSION, add STEPS[old VERSION], and add a saved example of
@@ -155,7 +165,7 @@ var HTL_CAMPAIGN = (function (HTL) {
     // before the campaign, the game only remembered which battles were won: those count as one-star wins on Medium
     0: old => {
       const c = fresh();
-      (Array.isArray(old.wins) ? old.wins : []).forEach(id => { if (IDX[id] != null) { c.wins[id] = { medium: 1 }; c.totals.wins++; c.totals.battles++; } });
+      (Array.isArray(old.wins) ? old.wins : []).forEach(id => { if (own(IDX, id)) { c.wins[id] = { medium: 1 }; c.totals.wins++; c.totals.battles++; } });
       c.takings = c.earned = 50 * Object.keys(c.wins).length; // a welcome back for the regulars
       return c;
     }
@@ -187,14 +197,34 @@ var HTL_CAMPAIGN = (function (HTL) {
     return oldWins && oldWins.length ? migrate(oldWins) : fresh();
   }
   function save(storage, c) { try { storage.setItem(KEY, JSON.stringify(c)); return true; } catch (e) { return false; } }
+  // the move to PREFIX: each of this game's old keys is copied to its new name, then the old one is removed. Safe to run
+  // again and again: a key already moved is gone, and a new name already in use is never overwritten. Only the game's own
+  // old names are touched; if the browser is full, the old key stays where it is and moves next time.
+  const OLD = 'mitzsimz.holdTheLine.', OLD_SETTINGS = 'htl-settings-v1';
+  const newName = k => (k === OLD_SETTINGS ? STORE.settings : typeof k === 'string' && k.indexOf(OLD) === 0 && k.length > OLD.length ? PREFIX + k.slice(OLD.length) : null);
+  function moveOldKeys(storage) {
+    const keys = [];
+    try { for (let i = 0; i < storage.length; i++) keys.push(storage.key(i)); } catch (e) { return 0; }
+    let moved = 0;
+    for (const k of keys) {
+      const to = newName(k); if (!to) continue;
+      try {
+        const v = storage.getItem(k);
+        if (v != null && storage.getItem(to) == null) storage.setItem(to, v);
+        if (storage.getItem(to) != null) { storage.removeItem(k); moved++; }
+      } catch (e) { /* full, or storage switched off: try again next time */ }
+    }
+    return moved;
+  }
 
   /* Export and Import: the campaign as a small file, to move it to another browser or keep a copy. Only the campaign
      travels; settings stay with each browser. */
-  const FILE_TAG = 'mitznsimz-hold-the-line';
+  const FILE_TAG = 'mitznsimz-hold-the-line', IMPORT_MAX = 2e6; // a full campaign is a few kilobytes
   function exportText(c, date) { return JSON.stringify({ game: FILE_TAG, v: VERSION, saved: date || '', campaign: c }, null, 1); }
   // text from a file → { campaign } or { error } with words for the player. Takes an exported file, or the bare save.
   function importText(text) {
     let o;
+    if (String(text).length > IMPORT_MAX) return { error: 'That file is far too big to be a Hold the Line campaign.' };
     try { o = JSON.parse(String(text)); } catch (e) { return { error: 'That file isn’t a Hold the Line campaign: it couldn’t be read.' }; }
     if (!o || typeof o !== 'object' || Array.isArray(o)) return { error: 'That file isn’t a Hold the Line campaign.' };
     let raw = o;
@@ -204,7 +234,7 @@ var HTL_CAMPAIGN = (function (HTL) {
       if (!raw || typeof raw !== 'object') return { error: 'That file has no campaign in it.' };
     } else if (!('wins' in o && 'upgrades' in o)) return { error: 'That file isn’t a Hold the Line campaign.' };
     if (versionOf(raw) > VERSION) return { error: 'That campaign was saved by a newer version of the game. Reload the page to get the latest, then try again.' };
-    return { campaign: upgrade(raw), saved: typeof o.saved === 'string' ? o.saved.slice(0, 10) : '' };
+    return { campaign: upgrade(raw), saved: typeof o.saved === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.saved) ? o.saved : '' };
   }
   // a line that tells two campaigns apart, for the question before one replaces the other
   function summary(c) {
@@ -253,9 +283,9 @@ var HTL_CAMPAIGN = (function (HTL) {
   }
   // give an item to a kind of hero (null takes it back); an item goes to one kind at a time
   function equip(c, type, id) {
-    if (!HTL.HEROES[type] || HTL.HEROES[type].ally || HTL.HEROES[type].defender) return 'hero';
+    if (!own(HTL.HEROES, type) || HTL.HEROES[type].ally || HTL.HEROES[type].defender) return 'hero';
     if (id == null) { delete c.equip[type]; return null; }
-    const it = HTL.ITEMS[id];
+    const it = own(HTL.ITEMS, id) ? HTL.ITEMS[id] : null;
     if (!it || c.items.indexOf(id) < 0) return 'item';
     if (it.for.indexOf(type) < 0) return 'wrong';
     for (const t in c.equip) if (c.equip[t] === id) delete c.equip[t];
@@ -355,7 +385,7 @@ var HTL_CAMPAIGN = (function (HTL) {
     return res;
   }
 
-  return { VERSION, KEY, DIFFS, CELLAR, HOUSE, HOUSE_OPENS, START, JOINS, ROOMS, UPGRADES, TROPHIES, DROPS, MODE_PAY, BELT_MAX, recordMode, cellarTrophy, buyThrow, setLook, fresh, clean, migrate, upgrade, STEPS, load, save, exportText, importText, summary,
+  return { PREFIX, STORE, moveOldKeys, VERSION, KEY, DIFFS, CELLAR, HOUSE, HOUSE_OPENS, START, JOINS, ROOMS, UPGRADES, TROPHIES, DROPS, MODE_PAY, BELT_MAX, recordMode, cellarTrophy, buyThrow, setLook, fresh, clean, migrate, upgrade, STEPS, load, save, exportText, importText, summary,
     won, winsCount, stars, starsFor, unlocked, roster, rooms, nextUpgrade, buy, equip, duty, battleOptions, pay, record };
 })(HTL);
 if (typeof module !== 'undefined' && module.exports) module.exports = HTL_CAMPAIGN;

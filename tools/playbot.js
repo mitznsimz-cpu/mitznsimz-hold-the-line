@@ -86,15 +86,15 @@ async function run(browser, base, n) {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|fonts\.g/.test(m.text())) fault('page-error', m.text()); });
   page.on('dialog', d => d.dismiss().catch(() => {}));
   await page.addInitScript(([calm, campaign]) => {
-    localStorage.setItem('htl-settings-v1', JSON.stringify({ sound: false, motion: calm ? 'reduced' : 'full' }));
-    if (campaign) localStorage.setItem('htl-bot-campaign', '1');
+    localStorage.setItem('htl_settings', JSON.stringify({ sound: false, motion: calm ? 'reduced' : 'full' }));
+    if (campaign) localStorage.setItem('htl_bot-campaign', '1');
   }, [calm, CAMPAIGN]);
   await page.goto(base);
   await page.waitForFunction(() => window.HTL_VIEW, null, { timeout: 15000 });
   if (CAMPAIGN && n === 0 || CAMPAIGN) { // the cellar won, so the house and the back room are open
-    await page.evaluate(() => { if (!localStorage.getItem('htl-bot-seeded')) { const C = HTL_CAMPAIGN, c = C.fresh();
+    await page.evaluate(() => { if (!localStorage.getItem('htl_bot-seeded')) { const C = HTL_CAMPAIGN, c = C.fresh();
       for (const b of HTL.BATTLES.slice(0, 18)) c.wins[b.id] = { medium: 1 }; c.takings = 2000;
-      localStorage.setItem(C.KEY, JSON.stringify(c)); localStorage.setItem('htl-bot-seeded', '1'); } });
+      localStorage.setItem(C.KEY, JSON.stringify(c)); localStorage.setItem('htl_bot-seeded', '1'); } });
     await page.reload(); await page.waitForFunction(() => window.HTL_VIEW);
   }
 
