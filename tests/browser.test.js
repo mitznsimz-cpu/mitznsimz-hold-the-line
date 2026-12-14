@@ -21,7 +21,7 @@ const ROOT = path.join(__dirname, '..');
 const BASE = '/mitznsimz-hold-the-line/';
 const SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15';
 const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
-const SETTINGS = 'htl-settings-v1';
+const SETTINGS = 'htl_settings';
 
 /* ---------- a tiny static server, so the game is served from a sub-folder as on GitHub Pages ---------- */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.woff': 'font/woff' };
@@ -315,10 +315,10 @@ test('Export saves the campaign to a file, and Import brings it back after askin
   const ask = await page.textContent('#overlay .panel');
   assert(/2,000 gold/.test(ask) && /1,234 gold/.test(ask), 'it shows both campaigns: ' + ask);
   await page.click('#btnKeep');
-  assert(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).takings, 'mitzsimz.holdTheLine.campaign') === 2000, 'Keep changes nothing');
+  assert(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).takings, 'htl_campaign') === 2000, 'Keep changes nothing');
   await page.setInputFiles('#impFile', { name: 'c.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
   await page.click('#btnReplace');
-  const st = await page.evaluate(k => [JSON.parse(localStorage.getItem(k)).takings, JSON.parse(localStorage.getItem(k + '.before-import')).takings], 'mitzsimz.holdTheLine.campaign');
+  const st = await page.evaluate(k => [JSON.parse(localStorage.getItem(k)).takings, JSON.parse(localStorage.getItem(k + '.before-import')).takings], 'htl_campaign');
   assert(st[0] === 1234 && st[1] === 2000, 'imported, with the old campaign kept aside: ' + st);
   await page.click('#btnSettings'); // and the tavern behind shows the imported campaign
   await page.click('#btnBack');
@@ -332,11 +332,138 @@ test('Export saves the campaign to a file, and Import brings it back after askin
   assert(!page.errors.length, page.errors.join('\n'));
   await page.ctx.close();
 });
+/* ---------- security (the Encounter Tracker audit's brief, December 2026) ---------- */
+// one payload that breaks out of an attribute, one that stays inside CSS and adds a web address, and one whole element
+const XSS_ATTR = 'x\');" data-xss="1" onfocus="window.__xss=1" y="';
+const XSS_CSS = 'data:image/png;base64,AA\'), url(\'https://xss.invalid/x.png';
+const XSS_TAG = '<img src="https://xss.invalid/i.png" data-xss="1" onerror="window.__xss=1">';
+const XSS_NAME = '"><b data-xss=1>Bad cellar';
+// counts every element that ever carries data-xss or an on… handler written by markup, from before the game's first line
+const WATCH = `(() => { window.__xssSeen = 0; const bad = n => n.nodeType === 1 && (n.hasAttribute('data-xss') || [...n.attributes].some(a => /^on/i.test(a.name)) || n.querySelector('[data-xss]'));
+  new MutationObserver(ms => { for (const m of ms) { if (m.type === 'attributes' && bad(m.target)) window.__xssSeen++; for (const n of m.addedNodes || []) if (bad(n)) window.__xssSeen++; } })
+    .observe(document, { childList: true, subtree: true, attributes: true }); })()`;
+const TRACKER = { enc_party: '{"players":["Nigel"]}', custom_monsters: '[{"name":"Grick"}]', custom_spells: '[]', _parser_payload: 'x', dev_enc_party: '{}', delve_save: '{"floor":3}' };
+async function seedTracker(page) { await page.evaluate(t => { for (const k in t) localStorage.setItem(k, t[k]); }, TRACKER); }
+async function trackerUntouched(page) {
+  const now = await page.evaluate(keys => keys.map(k => localStorage.getItem(k)), Object.keys(TRACKER));
+  assert(JSON.stringify(now) === JSON.stringify(Object.values(TRACKER)), 'another app’s storage changed: ' + JSON.stringify(now));
+}
+test('security: hostile values in storage and files show as text on every screen; nothing runs and nothing is fetched from another site', async () => {
+  const page = await open({ campaign: true, before: [WATCH] }), hits = [];
+  await page.route(/xss\.invalid/, r => { hits.push(r.request().url()); return r.abort(); });
+  page.on('request', r => { const u = r.url(); if (!/^(data|blob):/.test(u) && new URL(u).origin !== new URL(page.url()).origin) hits.push(u); });
+  await seedTracker(page);
+  await page.evaluate(([A, C, T, N]) => {
+    const camp = JSON.parse(localStorage.getItem(HTL_CAMPAIGN.KEY));
+    camp.trophies.open = A; camp.trophies.firstPlans = C; camp.items = ['constructor', '__proto__', 'toString'];
+    camp.seen.monsters.goblin = { slain: A }; camp.takings = T; camp.equip = {};
+    let raw = JSON.stringify(camp).replace(/^\{/, '{"__proto__":{"polluted":1},"constructor":{"prototype":{"polluted":1}},');
+    raw = raw.replace(/"equip":\{\}/, '"equip":{"__proto__":"x","constructor":"constructor"}');
+    localStorage.setItem(HTL_CAMPAIGN.KEY, raw);
+    const K = HTL_CELLARS, own = K.blank(), friend = K.blank();
+    own.name = N; own.waves[0].name = A; own.waves[0].line = T; own.waves[1].line = C;
+    friend.name = N; friend.waves[0].name = N; friend.waves[0].line = T; friend.waves[1].line = A;
+    localStorage.setItem(HTL_CAMPAIGN.STORE.cellars, JSON.stringify([
+      { id: 'cown1', saved: T, cellar: own, friend: false }, { id: A, saved: '2026-12-01', cellar: own, friend: false },
+      { id: 'ffriend1', saved: '2026-12-02', cellar: friend, friend: true }, { id: 'cbad', saved: '', cellar: { rows: 'nope' } }]));
+    localStorage.setItem(HTL_CAMPAIGN.STORE.settings, '{"__proto__":{"polluted":1},"sound":"' + 'x' + '","volume":"<b>","motion":"<b data-xss=1>","boardPx":"x","lit":false}');
+    localStorage.setItem(HTL_CAMPAIGN.STORE.difficulty, 'constructor');
+    localStorage.setItem(HTL_CAMPAIGN.STORE.won, JSON.stringify(['constructor', T]));
+  }, [XSS_ATTR, XSS_CSS, XSS_TAG, XSS_NAME]);
+  await page.reload(); await page.waitForFunction(() => window.HTL_VIEW);
+  assert(await page.evaluate(() => Object.keys(camp.wins).length > 20), 'the hostile campaign still loads, cleaned');
+  // every room, every tab of the trophy wall
+  const rooms = await page.evaluate(() => [...document.querySelectorAll('#overlay .room[data-room]:not([disabled])')].map(b => b.dataset.room));
+  for (const r of rooms) {
+    await page.click('.room[data-room="' + r + '"]');
+    if (r === 'trophies') for (const t of await page.$$eval('.tabs button', bs => bs.map(b => b.dataset.tab))) await page.click('.tabs button[data-tab="' + t + '"]');
+    await page.reload(); await page.waitForFunction(() => window.HTL_VIEW);
+  }
+  // the drawing board: the list, the question before throwing one away, the editor and its waves
+  await page.click('.room[data-room="board"]');
+  assert((await page.$$('.cellar-list .item')).length === 3, 'the three readable cellars are listed, the broken one is not');
+  assert((await page.textContent('.cellar-list')).includes(XSS_NAME), 'the cellar’s name shows as written');
+  await page.click('.cellar-list [data-del="cown1"]'); await page.click('[data-keep]');
+  await page.click('.cellar-list [data-open="cown1"]');
+  assert(await page.inputValue('#edName') === XSS_NAME, 'the name sits in its box as written');
+  assert(await page.inputValue('[data-wline="0"]') === XSS_TAG, 'and the wave’s line in its box');
+  await page.click('#btnMine');
+  // a friend’s cellar: the common room, the battle, the pause screen and the end
+  await page.click('.cellar-list [data-open="ffriend1"]');
+  assert((await page.textContent('#overlay .eyebrow')).includes(XSS_NAME), 'the common room names the cellar as written');
+  await page.click('#btnGo'); await page.waitForFunction(() => HTL_VIEW.info().started);
+  await page.click('#btnPause'); await page.waitForSelector('#btnResume');
+  assert((await page.textContent('#overlay .eyebrow')).includes(XSS_NAME), 'the pause screen too');
+  await page.click('#btnResume');
+  if (await page.getAttribute('#btnAuto', 'aria-pressed') !== 'true') await page.click('#btnAuto');
+  await page.evaluate(() => HTL_VIEW.speed(8));
+  await playToEnd(page, 240000);
+  assert((await page.textContent('#overlay .eyebrow')).includes(XSS_NAME), 'and the end of the battle');
+  // a campaign file with the same: the question before it replaces this one
+  await page.click('#btnChoose'); await page.click('#btnSettings');
+  const file = { game: 'mitznsimz-hold-the-line', v: 1, saved: XSS_ATTR, campaign: JSON.parse(await page.evaluate(() => HTL_VIEW.camp())) };
+  file.campaign.trophies.open = XSS_TAG;
+  const text = JSON.stringify(file).replace('"campaign":{', '"campaign":{"__proto__":{"polluted":1},');
+  await page.setInputFiles('#impFile', { name: 'c.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  await page.waitForSelector('#btnReplace'); await page.click('#btnKeep');
+  const after = await page.evaluate(() => ({ seen: window.__xssSeen, ran: window.__xss, polluted: ({}).polluted, set: JSON.stringify(SET), trophy: camp.trophies.open, items: camp.items }));
+  assert(after.seen === 0, 'markup from the data reached the page ' + after.seen + ' times');
+  assert(after.ran === undefined, 'a handler from the data ran');
+  assert(after.polluted === undefined, 'an object prototype was changed');
+  assert(after.trophy === 'earlier' && !after.items.length, 'the campaign was rebuilt: ' + JSON.stringify(after));
+  assert(!/<b|polluted/.test(after.set), 'the settings were rebuilt: ' + after.set);
+  assert(!hits.length, 'asked another site: ' + hits.join(', '));
+  await trackerUntouched(page);
+  assert(!page.errors.length, page.errors.join('\n'));
+  await page.ctx.close();
+});
+test('security policy: the page carries one, script written into the page does not run, and it can fetch nothing', async () => {
+  const page = await open();
+  const csp = await page.getAttribute('meta[http-equiv="Content-Security-Policy"]', 'content');
+  const dir = n => (csp.split(';').map(d => d.trim()).find(d => d.startsWith(n + ' ')) || '');
+  assert(dir('script-src') === "script-src 'self'" && dir('connect-src') === "connect-src 'none'" && dir('default-src') === "default-src 'none'", 'the policy: ' + csp);
+  const r = await page.evaluate(async () => {
+    let refused = 0; document.addEventListener('securitypolicyviolation', () => refused++);
+    const box = document.createElement('div'); box.innerHTML = '<button id="xssBtn" onclick="window.__clicked=1">x</button><img src="x" onerror="window.__clicked=2">';
+    document.body.appendChild(box); document.getElementById('xssBtn').click();
+    const s = document.createElement('script'); s.textContent = 'window.__inline = 1'; document.body.appendChild(s);
+    let fetched = 'refused'; try { await fetch('https://example.com/'); fetched = 'fetched'; } catch (e) { /* refused */ }
+    await new Promise(ok => setTimeout(ok, 300)); box.remove(); s.remove();
+    return { clicked: window.__clicked, inline: window.__inline, fetched, refused };
+  });
+  assert(r.clicked === undefined && r.inline === undefined, 'script written into the page ran: ' + JSON.stringify(r));
+  assert(r.fetched === 'refused' && r.refused >= 3, 'the browser did not refuse: ' + JSON.stringify(r));
+  await page.ctx.close();
+});
+test('storage: a browser as 1.10.3 left it moves to the htl_ keys once, everything loads unchanged, and no other app’s keys are touched', async () => {
+  const live = JSON.parse(fs.readFileSync(path.join(__dirname, 'live-1.10.3.json'), 'utf8')).storage;
+  const seed = `(() => { if (sessionStorage.getItem('old-seeded')) return; sessionStorage.setItem('old-seeded', '1'); localStorage.clear();
+    const s = ${JSON.stringify(Object.assign({}, live, TRACKER))}; for (const k in s) localStorage.setItem(k, s[k]); })()`;
+  const page = await open({ before: [seed] });
+  const moved = to => to === 'htl-settings-v1' ? 'htl_settings' : 'htl_' + to.slice('mitzsimz.holdTheLine.'.length);
+  const read = () => page.evaluate(keys => keys.map(k => localStorage.getItem(k)), Object.keys(live).map(moved).concat(Object.keys(live)));
+  let got = await read();
+  Object.keys(live).forEach((k, i) => assert(got[i] === live[k], moved(k) + ' did not come through unchanged'));
+  assert(got.slice(Object.keys(live).length).every(v => v === null), 'old keys are left behind');
+  assert(await page.evaluate(() => HTL_VIEW.camp()) === live['mitzsimz.holdTheLine.campaign'], 'the campaign loads as it was saved');
+  assert(/1,234/.test(await page.textContent('#overlay .takings')), 'the takings show');
+  await page.reload(); await page.waitForFunction(() => window.HTL_VIEW);
+  got = await read();
+  Object.keys(live).forEach((k, i) => assert(got[i] === live[k], 'a second load changed ' + moved(k)));
+  await page.click('.room[data-room="board"]');
+  assert((await page.$$('.cellar-list .item')).length === 2, 'both cellars are on the drawing board');
+  const keys = await page.evaluate(() => Object.keys(localStorage).sort());
+  assert(keys.every(k => k.startsWith('htl_') || k in { enc_party: 1, custom_monsters: 1, custom_spells: 1, _parser_payload: 1, dev_enc_party: 1, delve_save: 1 }), 'keys: ' + keys.join(', '));
+  await trackerUntouched(page);
+  assert(!page.errors.length, page.errors.join('\n'));
+  await page.ctx.close();
+});
 test('after one visit the game installs to the home screen and plays with no connection', async () => {
   const page = await open({ offline: true });
-  const man = await page.evaluate(() => fetch(document.querySelector('link[rel=manifest]').href).then(r => r.json()));
+  // read from outside the page: the page itself may fetch nothing (its security policy, connect-src 'none')
+  const manUrl = await page.evaluate(() => document.querySelector('link[rel=manifest]').href), man = await (await page.request.get(manUrl)).json();
   assert(man.start_url === './' && man.display === 'standalone' && man.icons.some(i => i.sizes === '512x512' && i.purpose === 'maskable'), 'the manifest');
-  for (const i of man.icons) assert((await page.evaluate(src => fetch(src).then(r => r.status), i.src)) === 200, 'icon ' + i.src);
+  for (const i of man.icons) assert((await page.request.get(new URL(i.src, manUrl).href)).status() === 200, 'icon ' + i.src);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 10000 });
   await page.ctx.setOffline(true);

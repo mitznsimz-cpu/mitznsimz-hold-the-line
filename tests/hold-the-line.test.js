@@ -2119,6 +2119,115 @@ test('campaign: Simz wins each battle in campaign order with only the heroes it 
 });
 
 
+// ---------- security: the Encounter Tracker audit's brief (December 2026) ----------
+// a browser's storage, with length/key/removeItem, the way the move to the htl_ keys sees it
+function browserStore(init) {
+  const m = Object.assign({}, init || {});
+  return { m, get length() { return Object.keys(m).length; }, key: i => Object.keys(m)[i] ?? null, getItem: k => (Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null),
+    setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } };
+}
+const TRACKER_KEYS = { enc_party: '{"players":["Nigel"]}', enc_round: '3', custom_monsters: '[]', custom_spells: '[]', _parser_payload: 'x',
+  dev_enc_party: '{}', dev_custom_monsters: '[]', delve_save: '{"floor":3}', 'mitzsimz.other': 'kept', 'htl-settings-v2': 'not ours to move' };
+const LIVE = JSON.parse(fs.readFileSync(path.join(__dirname, 'live-1.10.3.json'), 'utf8')).storage;
+test('security: hostile keys in a file or a save change no object prototype, and come out as the game’s own shape', () => {
+  const C = sandbox.HTL_CAMPAIGN, K = sandbox.HTL_CELLARS;
+  const camp = JSON.parse(LIVE['mitzsimz.holdTheLine.campaign']);
+  let raw = JSON.stringify(camp).replace(/^\{/, '{"__proto__":{"polluted":1},"constructor":{"prototype":{"polluted":1}},');
+  raw = raw.replace('"wins":{', '"wins":{"__proto__":{"medium":3},"constructor":{"medium":3},').replace('"trophies":{', '"trophies":{"__proto__":"2026-01-01","constructor":"2026-01-01",')
+    .replace('"equip":{', '"equip":{"__proto__":"x","constructor":"constructor","toString":"valueOf",').replace('"items":[', '"items":["constructor","__proto__","hasOwnProperty",')
+    .replace('"belt":{', '"belt":{"__proto__":3,').replace('"looks":{', '"looks":{"__proto__":"f","constructor":"f",');
+  const file = '{"game":"mitznsimz-hold-the-line","v":1,"saved":"2026-12-01","campaign":' + raw + '}';
+  const got = C.importText(file), store = memStore({ [C.KEY]: raw }), loaded = C.load(store);
+  for (const c of [got.campaign, loaded]) {
+    assert.strictEqual(vm.runInContext('({}).polluted', sandbox), undefined, 'Object.prototype was changed');
+    assert.strictEqual(Object.getPrototypeOf(c), vm.runInContext('Object.prototype', sandbox), 'the campaign is a plain object');
+    assert.strictEqual(canon(c), canon(JSON.parse(LIVE['mitzsimz.holdTheLine.campaign'])), 'the hostile keys are dropped and the rest comes through unchanged');
+  }
+  assert.strictEqual(C.importText('{"game":"mitznsimz-hold-the-line","v":1,"campaign":{"v":1,"wins":{},"upgrades":{},"items":["constructor"],"equip":{"fighter":"constructor"}}}').campaign.items.length, 0);
+  assert.strictEqual(canon(C.load(browserStore({ [C.STORE.won]: '["constructor","__proto__"]' }), ['constructor', '__proto__']).wins), '{}', 'an old won list of hostile names wins nothing');
+  // a cellar: a monster called constructor or __proto__ isn't one, and a cellar file's own keys are dropped
+  for (const bad of ['constructor:0', '__proto__:0', 'toString:1', 'hasOwnProperty:2']) assert.throws(() => HTL.parseSpawns(bad), /bad spawn/, bad);
+  const cel = JSON.parse(K.exportText(K.blank())); cel.cellar.waves[0].spawns = 'constructor:0 goblin:1';
+  const txt = JSON.stringify(cel).replace('"cellar":{', '"cellar":{"__proto__":{"polluted":1},"deadly":{"fp":"<b>"},');
+  const imp = K.importText(txt);
+  assert.strictEqual(vm.runInContext('({}).polluted', sandbox), undefined); assert.ok(imp.cellar, imp.error);
+  assert.ok(imp.cellar.waves.every(w => !/constructor/.test(w.spawns)) && !imp.cellar.deadly, 'the bad wave and the bad seal are dropped');
+});
+test('security: text from a file or a save is kept to the shape the game writes: names capped, dates as dates, seals as fingerprints', () => {
+  const C = sandbox.HTL_CAMPAIGN, K = sandbox.HTL_CELLARS, P = '<img src=x data-xss=1 onerror=alert(1)>';
+  const c = C.clean(Object.assign(C.fresh(), { trophies: { open: P, firstPlans: '2026-12-01', proof: 'yes' } }));
+  assert.strictEqual(c.trophies.open, 'earlier'); assert.strictEqual(c.trophies.firstPlans, '2026-12-01'); assert.strictEqual(c.trophies.proof, 'yes');
+  assert.strictEqual(C.importText(JSON.stringify({ game: 'mitznsimz-hold-the-line', v: 1, saved: P, campaign: C.fresh() })).saved, '', 'the file’s date');
+  assert.ok(C.importText(' '.repeat(2e6 + 1)).error, 'a far-too-big file is turned away before it is read');
+  assert.ok(K.importText(' '.repeat(2e5 + 1)).error);
+  const cel = K.blank(); cel.name = P + P; cel.waves[0].name = P + P; cel.waves[0].line = P.repeat(10); cel.beaten = { fp: P, by: P }; cel.rows = cel.rows.map(r => r.replace(/\./, '<'));
+  const out = K.clean(cel);
+  assert.ok(out.name.length <= K.LIMITS.name && out.waves[0].name.length <= K.LIMITS.name && out.waves[0].line.length <= 140, 'names and lines are capped');
+  assert.ok(!out.beaten && out.rows.every(r => !/</.test(r)), 'a seal that isn’t a fingerprint, and a tile that isn’t one, are dropped');
+  assert.strictEqual(out.waves[0].by, 'Mitz');
+  const long = K.blank(); long.waves[0].spawns = 'goblin:0 '.repeat(600);
+  assert.ok(K.clean(long).waves[0].spawns.length < 1000, 'a wave of thousands of monsters is not read');
+  assert.ok(K.clean({ rows: new Array(1e6).fill('.....D') }), 'a million rows are cut to size, not read one by one');
+  // the caps sit well above anything the game’s own screens make: a cellar at every limit comes through whole
+  const big = K.blank(); big.name = 'N'.repeat(K.LIMITS.name);
+  while (big.rows.length < K.LIMITS.rows[1]) big.rows.push(big.rows[0]);
+  big.rows = big.rows.map(r => '.'.repeat(K.LIMITS.len[1] - 1) + 'D');
+  big.waves = Array.from({ length: K.LIMITS.waves }, (_, i) => ({ name: 'W'.repeat(K.LIMITS.name), by: 'Simz', line: 'L'.repeat(140),
+    spawns: K.spawnsOf(Array.from({ length: K.LIMITS.perWave }, (_, j) => ({ type: 'hobgoblin', at: K.MAX_ROUND, count: K.MAX_COUNT, door: 8 }))) }));
+  assert.strictEqual(JSON.stringify(K.clean(big)), JSON.stringify(Object.assign({}, big, { v: K.VERSION })), 'a cellar at every limit loses nothing');
+});
+test('storage: the move to htl_ keys keeps every value of a browser as 1.10.3 left it, runs once, and touches no other app’s keys', () => {
+  const C = sandbox.HTL_CAMPAIGN, K = sandbox.HTL_CELLARS;
+  const st = browserStore(Object.assign({}, LIVE, TRACKER_KEYS));
+  assert.strictEqual(C.moveOldKeys(st), Object.keys(LIVE).length);
+  const want = {}; for (const k in LIVE) want[k === 'htl-settings-v1' ? 'htl_settings' : 'htl_' + k.slice('mitzsimz.holdTheLine.'.length)] = LIVE[k];
+  assert.deepStrictEqual(Object.keys(want).sort(), ['htl_campaign', 'htl_campaign.before-import', 'htl_cellars', 'htl_difficulty', 'htl_settings', 'htl_won']);
+  assert.strictEqual(canon(st.m), canon(Object.assign({}, want, TRACKER_KEYS)), 'every value moved unchanged; the other apps’ keys untouched; no old key left');
+  assert.strictEqual(C.moveOldKeys(st), 0, 'a second run does nothing');
+  assert.strictEqual(canon(st.m), canon(Object.assign({}, want, TRACKER_KEYS)));
+  // loads, and saves back, exactly as it was
+  const c = C.load(st); assert.strictEqual(JSON.stringify(c), LIVE['mitzsimz.holdTheLine.campaign'], 'the campaign loads unchanged');
+  C.save(st, c); assert.strictEqual(st.m.htl_campaign, LIVE['mitzsimz.holdTheLine.campaign'], 'and saves back unchanged');
+  for (const x of JSON.parse(st.m.htl_cellars)) assert.strictEqual(JSON.stringify(K.clean(x.cellar)), JSON.stringify(x.cellar), 'cellar ' + x.id + ' unchanged');
+  // a new key already in use is never overwritten; a full browser keeps the old key to move next time
+  const both = browserStore({ 'mitzsimz.holdTheLine.difficulty': 'easy', htl_difficulty: 'hard' }); C.moveOldKeys(both);
+  assert.deepStrictEqual(both.m, { htl_difficulty: 'hard' });
+  const full = browserStore({ 'mitzsimz.holdTheLine.won': '["warren"]' }); full.setItem = () => { throw new Error('QuotaExceededError'); };
+  C.moveOldKeys(full); assert.deepStrictEqual(full.m, { 'mitzsimz.holdTheLine.won': '["warren"]' }, 'nothing is lost when the browser is full');
+  // nothing in the game clears storage wholesale, or names a key without the prefix
+  for (const f of ['campaign.js', 'cellars.js'].concat(fs.readdirSync(path.join(dir, 'view')).map(f => 'view/' + f))) {
+    const src = read(f);
+    assert.ok(!/\b(localStorage|sessionStorage|storage|st)\.clear\(|indexedDB|BroadcastChannel/.test(src), f + ' clears storage or uses a store with no prefix');
+    for (const m of src.matchAll(/(?:get|set|remove)Item\(\s*'([^']+)'/g)) assert.ok(m[1].startsWith('htl_'), f + ' uses the key ' + m[1]);
+  }
+});
+test('storage: the offline worker clears only its own old caches, and looks only in its own', () => {
+  const sw = read('sw.js'), deleted = [], handlers = {};
+  const now = v => ({ then: f => now(f ? f(v) : v) }); // answers at once, so the test needn't wait
+  const fake = { keys: () => now(['htl_offline-2', 'hold-the-line-2', 'hold-the-line-1', 'htl_offline-3', 'enc-tracker-v7', 'delve-cache-v4', 'workbox-precache']),
+    delete: k => { deleted.push(k); return now(true); } };
+  const ctx = { self: { addEventListener: (t, f) => { handlers[t] = f; }, skipWaiting: () => {}, clients: { claim: () => {} }, location: { origin: 'https://x' } }, caches: fake, Request: function () {}, URL, fetch: async () => { throw new Error('offline'); }, Promise: { all: a => now(a) }, Response: { error: () => 'error' } };
+  vm.createContext(ctx); vm.runInContext(sw, ctx);
+  handlers.activate({ waitUntil: () => {} });
+  assert.deepStrictEqual(deleted.sort(), ['hold-the-line-1', 'hold-the-line-2', 'htl_offline-2'], 'it deleted ' + deleted.join(', '));
+  assert.ok(/caches\.open\(CACHE\)\.then\(c => c\.match\(/.test(sw) && !/\bcaches\.match\(/.test(sw), 'offline, it looks only in its own cache');
+});
+test('security: the page carries a strict policy, has no script of its own and no handlers in markup, and the code builds none', () => {
+  const page = read('index.html');
+  const meta = /<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(page);
+  assert.ok(meta, 'the policy comes straight after the charset');
+  const dir_ = {}; for (const d of meta[1].split(';')) { const [k, ...v] = d.trim().split(/\s+/); dir_[k] = v.join(' '); }
+  assert.strictEqual(dir_['default-src'], "'none'"); assert.strictEqual(dir_['script-src'], "'self'", 'scripts from the game’s own files only');
+  assert.strictEqual(dir_['connect-src'], "'none'", 'the page fetches nothing'); assert.strictEqual(dir_['object-src'], "'none'"); assert.strictEqual(dir_['base-uri'], "'none'");
+  assert.ok(!/unsafe-eval/.test(meta[1]));
+  assert.ok(![...page.matchAll(/<script\b([^>]*)>/g)].some(m => !/\bsrc=/.test(m[1])), 'an inline script');
+  assert.ok(!/<[^>]+\son[a-z]+\s*=/i.test(page), 'a handler in the markup');
+  for (const f of fs.readdirSync(path.join(dir, 'view')).map(f => 'view/' + f).concat(['sim.js', 'simz.js', 'modes.js', 'cellars.js', 'campaign.js', 'mitznsimz_minis.js', 'motion.js', 'sound.js'])) {
+    const src = read(f);
+    assert.ok(!/\beval\s*\(|new Function\s*\(|javascript:|setTimeout\(\s*['"`]|setInterval\(\s*['"`]/.test(src), f + ': eval, new Function, a javascript: link or code in a string');
+    assert.ok(!/['"][^'"]*<[a-z][^'"]*\son[a-z]+=/i.test(src), f + ': markup with an on… handler');
+  }
+});
 // ---------- Phase 5: magic items and the cats' powers ----------
 test('items: a +1 weapon turns a near miss into a hit, and only for the kind that carries it', () => {
   const base = HTL.HEROES.fighter.attack.bonus;

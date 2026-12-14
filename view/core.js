@@ -19,11 +19,28 @@ const facesLeft = type => { const f = TableMinis.figure(figType(type)); return !
 // a borrowed figure stands on a hero base; a figure the library doesn't have yet shows as the proxy, on its side's base
 const figOpts = type => (PACK.heroes[type] && PACK.heroes[type].figure) || !TableMinis.has(figType(type)) ? { faction: PACK.heroes[type] ? 'hero' : 'monster' } : undefined;
 const TICK = 0.05;
+/* Text that came from outside the game's own code (a file, this browser's storage, a cellar someone shared) is shown as
+   text, never as markup: every such string goes through esc() on its way into the page, and numbers through num(). */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const num = n => (Number.isFinite(+n) ? +n : 0);
 const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // table settings, one viewer's own: sound, motion, and every effect that can be switched off
-const SET_KEY = 'htl-settings-v1';
+// this game's keys in the browser's storage, moved once from their old names (campaign.js: the storage)
+try { HTL_CAMPAIGN.moveOldKeys(window.localStorage); } catch (e) { /* storage switched off: nothing to move */ }
+const SET_KEY = HTL_CAMPAIGN.STORE.settings;
 const SET_DEFAULT = { sound: true, volume: 0.7, motion: reduceMotion ? 'reduced' : 'full', hitstop: true, tumble: true, bits: true, paws: true, torch: true, poses: true, motes: true, lit: true, floors: true };
-const SET = (() => { try { return Object.assign({}, SET_DEFAULT, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) { return Object.assign({}, SET_DEFAULT); } })();
+// stored settings are rebuilt, not trusted: each known one of the right kind, the rest dropped (another page on this address can write here)
+function cleanSettings(raw) {
+  const out = Object.assign({}, SET_DEFAULT);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const k of Object.keys(SET_DEFAULT)) if (typeof SET_DEFAULT[k] === 'boolean' && typeof raw[k] === 'boolean') out[k] = raw[k];
+  if (typeof raw.volume === 'number' && isFinite(raw.volume)) out.volume = Math.max(0, Math.min(1, raw.volume));
+  if (raw.motion === 'full' || raw.motion === 'reduced') out.motion = raw.motion;
+  if (typeof raw.boardPx === 'number' && isFinite(raw.boardPx) && raw.boardPx > 0) out.boardPx = Math.round(raw.boardPx); // the board's pixel budget, learnt on slow devices
+  if (raw.perf === true) out.perf = true; // the frame timings, for Pete: switched on by hand
+  return out;
+}
+const SET = (() => { try { return cleanSettings(JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (e) { return Object.assign({}, SET_DEFAULT); } })();
 function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { /* not remembered: fine */ } }
 const calm = () => SET.motion === 'reduced';
 const motionLevel = () => (calm() ? 0.35 : 1);
@@ -36,7 +53,7 @@ const matOf = sp => (sp.stone ? 'stone' : materialOf(sp.type));
 const DEATH = { animatedArmour: 'crumble', ironSentinel: 'crumble', clayGolem: 'crumble', stoneColossus: 'crumble', gargoyle: 'crumble', skeleton: 'crumble', skelArcher: 'crumble', risen: 'crumble', boneTitan: 'crumble',
   barricade: 'crumble', ballista: 'crumble', font: 'crumble', wraith: 'drift', shadeWisp: 'drift', emberWisp: 'drift', shade: 'drift', gloom: 'melt', gelCube: 'melt' };
 const HIT_SOUND = { metal: 'clang', bone: 'crack', stone: 'crack', wood: 'crack', ooze: 'squish', spirit: 'whiff', ember: 'thud', flesh: 'thud' };
-const VERSION = '1.10.3'; // shown in the credits, so testers can say which version they were playing
+const VERSION = '1.10.4'; // shown in the credits, so testers can say which version they were playing
 const UIF = '"Barlow Semi Condensed", "Arial Narrow", Arial, sans-serif';
 
 const cv = $('board'), ctx = cv.getContext('2d');
@@ -55,8 +72,8 @@ const BOARD_PIXELS = WEBKIT ? 1.0e6 : 4.2e6;
 const boardBudget = () => Math.min(BOARD_PIXELS, SET.boardPx > 0 ? SET.boardPx : BOARD_PIXELS);
 const pace = { last: 0, gaps: [], from: 0, counting: false };
 let coveredAt = 0, coveredFor = null; // when a menu last covered the board, and what was drawn under it
-const WON_KEY = 'mitzsimz.holdTheLine.won';
-function loadWon() { try { const v = JSON.parse(localStorage.getItem(WON_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+const WON_KEY = HTL_CAMPAIGN.STORE.won;
+function loadWon() { try { const v = JSON.parse(localStorage.getItem(WON_KEY) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 200) : []; } catch (e) { return []; } }
 let L = null, boardCache = null, V = null;
 const SPR = {}, SPRW = {}, SPRS = new Map(); // sprites, their white hit-flash silhouettes, and shaded copies for dark battles
 const PASS_FLOOR = '.~^+DH=G'; // squares a barrel rolls along

@@ -7,6 +7,7 @@ var HTL_CELLARS = (function (HTL) {
   'use strict';
   const VERSION = 1;
   const LIMITS = { rows: [3, 9], len: [6, 14], waves: 7, perWave: 40, gold: [50, 400], name: 40 };
+  const SPAWNS_MAX = 4000; // a wave's monsters as text: 40 of the longest token come to under 1,000 characters
 
   // what can be drawn, in the order the palette shows it, and what each does (as the pack's own maps say)
   const TILES = [
@@ -79,15 +80,17 @@ var HTL_CELLARS = (function (HTL) {
     c.theme = THEMES.some(([k]) => k === raw.theme) ? raw.theme : c.theme;
     c.forks = !!raw.forks;
     c.gold = Math.min(LIMITS.gold[1], Math.max(LIMITS.gold[0], Math.round(+raw.gold) || c.gold));
-    const len = Math.min(LIMITS.len[1], Math.max(LIMITS.len[0], Math.max.apply(null, raw.rows.map(r => String(r).length))));
-    c.rows = raw.rows.slice(0, LIMITS.rows[1]).map(r => String(r).slice(0, len).padEnd(len, ' ').replace(new RegExp('[^' + CHARS.replace(/[\]^\\-]/g, '\\$&') + ']', 'g'), '.'));
+    const rows = raw.rows.slice(0, LIMITS.rows[1]); // cut to size first: a file with a million rows is not read row by row
+    const len = Math.min(LIMITS.len[1], Math.max(LIMITS.len[0], Math.max.apply(null, rows.map(r => String(r).slice(0, 100).length))));
+    c.rows = rows.map(r => String(r).slice(0, len).padEnd(len, ' ').replace(new RegExp('[^' + CHARS.replace(/[\]^\\-]/g, '\\$&') + ']', 'g'), '.'));
     while (c.rows.length < LIMITS.rows[0]) c.rows.push(' '.repeat(len));
-    if (Array.isArray(raw.waves) && raw.waves.length) c.waves = raw.waves.slice(0, LIMITS.waves).filter(w => w && typeof w.spawns === 'string' && entries(w).length)
+    if (Array.isArray(raw.waves) && raw.waves.length) c.waves = raw.waves.slice(0, LIMITS.waves).filter(w => w && typeof w.spawns === 'string' && w.spawns.length <= SPAWNS_MAX && entries(w).length)
       .map(w => ({ name: String(w.name || 'A wave').slice(0, LIMITS.name), by: w.by === 'Simz' ? 'Simz' : 'Mitz', line: String(w.line || '').slice(0, 140), spawns: w.spawns }));
     if (!c.waves.length) c.waves = TRIAL_WAVES.map(w => Object.assign({}, w));
     // the seals it has earned, each for the cellar as it was: beaten on Medium (needed to share it), and the Deadly record
-    if (raw.beaten && typeof raw.beaten.fp === 'string') c.beaten = { fp: raw.beaten.fp.slice(0, 16), by: raw.beaten.by === 'simz' ? 'simz' : 'you' };
-    if (raw.deadly && typeof raw.deadly.fp === 'string') c.deadly = { fp: raw.deadly.fp.slice(0, 16), you: !!raw.deadly.you, simz: raw.deadly.simz == null ? null : Math.max(0, Math.floor(+raw.deadly.simz) || 0) };
+    const fp = v => (typeof v === 'string' && /^[0-9a-z]{1,16}$/.test(v) ? v : null); // a seal's fingerprint, as layoutKey writes it
+    if (raw.beaten && fp(raw.beaten.fp)) c.beaten = { fp: raw.beaten.fp, by: raw.beaten.by === 'simz' ? 'simz' : 'you' };
+    if (raw.deadly && fp(raw.deadly.fp)) c.deadly = { fp: raw.deadly.fp, you: !!raw.deadly.you, simz: raw.deadly.simz == null ? null : Math.max(0, Math.floor(+raw.deadly.simz) || 0) };
     return c;
   }
 
@@ -205,13 +208,14 @@ var HTL_CELLARS = (function (HTL) {
   const TRIAL_DIFFS = ['easy', 'medium', 'hard', 'deadly'], TRIAL_SEEDS = [101, 202, 303, 404, 505];
 
   /* ---------- sharing: a cellar as a small file ---------- */
-  const FILE_TAG = 'mitznsimz-hold-the-line';
+  const FILE_TAG = 'mitznsimz-hold-the-line', IMPORT_MAX = 2e5; // a cellar is a few kilobytes
   function exportText(c) {
     const out = clean(c); delete out.deadly;
     return JSON.stringify({ game: FILE_TAG, kind: 'cellar', v: VERSION, cellar: out }, null, 1);
   }
   // { cellar } or { error } in words for the player; a shared cellar must play, but its monsters needn't be ones you've met
   function importText(text) {
+    if (String(text).length > IMPORT_MAX) return { error: 'That file is far too big to be a cellar.' };
     let o; try { o = JSON.parse(String(text)); } catch (e) { return { error: 'That file couldn’t be read as a cellar.' }; }
     if (!o || typeof o !== 'object' || o.game !== FILE_TAG) return { error: 'That file isn’t from Hold the Line.' };
     if (o.kind !== 'cellar') return { error: o.campaign ? 'That’s a campaign, not a cellar. Import it under Settings in the tavern.' : 'That file has no cellar in it.' };

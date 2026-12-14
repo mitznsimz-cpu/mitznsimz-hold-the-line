@@ -45,6 +45,8 @@ python3 -m http.server 8000
 
 The game asks no other site for anything: its two fonts, Barlow Semi Condensed and Grenze Gotisch, are served with it from `fonts/` (SIL Open Font License, the licences beside them), so nobody's address goes to Google or anyone else by opening it. The only outside addresses are links a player chooses to follow. A test checks this.
 
+**Security.** The page carries a Content Security Policy: scripts only from the game's own files, no fetching from anywhere, nothing inline that runs. Anything that comes from outside the game's code (a campaign or cellar file, this browser's storage, a cellar a friend shared) is rebuilt into the shape the game writes (`clean()` in `campaign.js` and `cellars.js`, `cleanSettings()` in `view/core.js`) and shown as text (`esc()` in `view/core.js`), never as markup. Every Mitz & Simz app on `mitznsimz-cpu.github.io` shares one storage, so every key this game keeps starts with `htl_` (`HTL_CAMPAIGN.STORE`), and the offline worker's caches too; it never reads or clears another app's. Before 1.10.4 the keys were `mitzsimz.holdTheLine.*` and `htl-settings-v1`; the game moves them once (`moveOldKeys()`). `tests/live-1.10.3.json` is a browser's storage as 1.10.3 left it, and the tests check it moves, loads and saves back unchanged.
+
 ## Tests
 
 The tests need Node 18 or later; they were run on Node 22. Running them from anywhere:

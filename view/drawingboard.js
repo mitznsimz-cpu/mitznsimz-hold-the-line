@@ -4,12 +4,14 @@
    the screen. Cellars of your own are kept in this browser, apart from the campaign, and earn nothing in it.
    Opens when the Red Wyrm's Lair is won. */
 
-const CELLARS_KEY = 'mitzsimz.holdTheLine.cellars';
+const CELLARS_KEY = HTL_CAMPAIGN.STORE.cellars;
 const KC = typeof HTL_CELLARS !== 'undefined' ? HTL_CELLARS : null;
 // the cellars drawn in this browser: [{ id, saved, cellar }], newest first
 function loadCellars() {
   try { const raw = JSON.parse(localStorage.getItem(CELLARS_KEY) || '[]');
-    return Array.isArray(raw) ? raw.map(x => x && { id: String(x.id), saved: String(x.saved || ''), cellar: KC.clean(x.cellar), friend: !!x.friend }).filter(x => x && x.cellar).slice(0, 30) : []; }
+    // rebuilt, as a file would be: an id as the game makes them ('c' or 'f' and the time), a date, the cellar cleaned
+    return Array.isArray(raw) ? raw.slice(0, 30).map((x, i) => x && typeof x === 'object' && { id: /^[a-z0-9]{1,24}$/.test(x.id) ? x.id : 'x' + i,
+      saved: /^\d{4}-\d{2}-\d{2}$/.test(x.saved) ? x.saved : '', cellar: KC.clean(x.cellar), friend: !!x.friend }).filter(x => x && x.cellar) : []; }
   catch (e) { return []; }
 }
 function saveCellars(list) { try { localStorage.setItem(CELLARS_KEY, JSON.stringify(list.slice(0, 30))); } catch (e) { /* full: the drawing stays on screen */ } }
@@ -25,9 +27,9 @@ function showDrawingBoard(from) {
   o.innerHTML = '<div class="panel wide" role="dialog" aria-labelledby="ovTitle"><span class="eyebrow">Mitz’s drawing board</span><h2 id="ovTitle">Cellars of your own</h2>' +
     '<p class="persona"><span>Mitz:</span> The landlord gave me the plans. Draw a cellar, fill it with monsters, and see if it holds. Nothing down here counts for the takings, mind.</p>' +
     (list.length ? '<div class="items cellar-list">' + list.map(x => '<div class="item"><b>' + esc(x.cellar.name) + (x.friend ? ' <em>From a friend</em>' : KC.canShare(x.cellar) ? ' <em>Beaten on Medium</em>' : '') + '</b><span>' +
-      x.cellar.rows.length + ' rows by ' + x.cellar.rows[0].length + ', ' + x.cellar.waves.length + (x.cellar.waves.length === 1 ? ' wave' : ' waves') + ', ' +
-      (KC.THEMES.find(([k]) => k === x.cellar.theme) || [0, ''])[1].toLowerCase() + (x.saved ? '. ' + (x.friend ? 'Added ' : 'Drawn ') + x.saved : '') + '</span><div class="btnrow">' +
-      '<button class="secondary" type="button" data-open="' + x.id + '">' + (x.friend ? 'Play it' : 'Open') + '</button><button class="secondary" type="button" data-del="' + x.id + '">Throw away</button></div></div>').join('') + '</div>'
+      num(x.cellar.rows.length) + ' rows by ' + num(x.cellar.rows[0].length) + ', ' + num(x.cellar.waves.length) + (x.cellar.waves.length === 1 ? ' wave' : ' waves') + ', ' +
+      (KC.THEMES.find(([k]) => k === x.cellar.theme) || [0, ''])[1].toLowerCase() + (x.saved ? '. ' + (x.friend ? 'Added ' : 'Drawn ') + esc(x.saved) : '') + '</span><div class="btnrow">' +
+      '<button class="secondary" type="button" data-open="' + esc(x.id) + '">' + (x.friend ? 'Play it' : 'Open') + '</button><button class="secondary" type="button" data-del="' + esc(x.id) + '">Throw away</button></div></div>').join('') + '</div>'
       : '<p class="diff-line">No cellars yet. Start with a plain floor and draw on it.</p>') +
     '<p class="diff-line" id="impMsg" role="status"></p>' +
     '<div class="btnrow"><button class="primary" id="btnNewCellar" type="button">Draw a new cellar</button><button class="secondary" id="btnImportCellar" type="button">Import a cellar</button>' +
@@ -86,7 +88,6 @@ function cellarFinished(won) {
   if (d === 'deadly') { KC.markDeadly(c, { you: true }); if (c.deadly.simz === 0) edTrophy('simzStumped'); }
   keepDrawing();
 }
-const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 function showEditor(from) {
   const o = $('overlay'), c = drawing.cellar;
@@ -198,7 +199,7 @@ function metTypes() {
 function edWaves() {
   const c = drawing.cellar, box = $('edWaves'); if (!box) return;
   const met = metTypes(), ways = (c.rows.join('').match(/[DH@]/g) || []).length;
-  const opt = (t, sel) => '<option value="' + t + '"' + (t === sel ? ' selected' : '') + '>' + esc(HTL.MONSTERS[t].name) + ' (level ' + HTL.MONSTERS[t].level + ')</option>';
+  const opt = (t, sel) => '<option value="' + esc(t) + '"' + (t === sel ? ' selected' : '') + '>' + esc(HTL.MONSTERS[t].name) + ' (level ' + HTL.MONSTERS[t].level + ')</option>';
   box.innerHTML = c.waves.map((w, i) => {
     const list = KC.entries(w), th = KC.threat(c, i);
     return '<div class="ed-wave" data-w="' + i + '"><div class="ed-whead"><b>Wave ' + (i + 1) + '</b>' +
@@ -206,15 +207,15 @@ function edWaves() {
       '<button class="secondary" type="button" data-wdown="' + i + '" aria-label="Move wave ' + (i + 1) + ' later"' + (i < c.waves.length - 1 ? '' : ' disabled') + '>↓</button>' +
       '<button class="secondary" type="button" data-wdel="' + i + '"' + (c.waves.length > 1 ? '' : ' disabled') + '>Remove</button></div>' +
       '<label class="ed-field"><span class="lbl">Name</span><input type="text" maxlength="' + KC.LIMITS.name + '" data-wname="' + i + '" value="' + esc(w.name) + '"></label>' +
-      '<label class="ed-field"><span class="lbl">What ' + (w.by || 'Mitz') + ' says</span><input type="text" maxlength="140" data-wline="' + i + '" value="' + esc(w.line || '') + '" placeholder="A warning, a joke, a clue"></label>' +
+      '<label class="ed-field"><span class="lbl">What ' + esc(w.by || 'Mitz') + ' says</span><input type="text" maxlength="140" data-wline="' + i + '" value="' + esc(w.line || '') + '" placeholder="A warning, a joke, a clue"></label>' +
       '<div class="ed-spawns">' + list.map((e, k) => '<div class="ed-spawn" data-k="' + k + '">' +
         '<select data-f="type" aria-label="Monster">' + (met.indexOf(e.type) < 0 ? opt(e.type, e.type) : '') + met.map(t => opt(t, e.type)).join('') + '</select>' +
-        '<span class="ed-mini"><span class="lbl">Round</span><button class="secondary" type="button" data-f="at" data-d="-1" aria-label="A round earlier">−</button><b>' + e.at + '</b><button class="secondary" type="button" data-f="at" data-d="1" aria-label="A round later">+</button></span>' +
-        '<span class="ed-mini"><span class="lbl">How many</span><button class="secondary" type="button" data-f="count" data-d="-1" aria-label="One fewer">−</button><b>' + e.count + '</b><button class="secondary" type="button" data-f="count" data-d="1" aria-label="One more">+</button></span>' +
+        '<span class="ed-mini"><span class="lbl">Round</span><button class="secondary" type="button" data-f="at" data-d="-1" aria-label="A round earlier">−</button><b>' + num(e.at) + '</b><button class="secondary" type="button" data-f="at" data-d="1" aria-label="A round later">+</button></span>' +
+        '<span class="ed-mini"><span class="lbl">How many</span><button class="secondary" type="button" data-f="count" data-d="-1" aria-label="One fewer">−</button><b>' + num(e.count) + '</b><button class="secondary" type="button" data-f="count" data-d="1" aria-label="One more">+</button></span>' +
         '<select data-f="door" aria-label="Way in"><option value="">Any way in</option>' + Array.from({ length: Math.max(ways, e.door != null ? e.door + 1 : 0) }, (_, d) => '<option value="' + d + '"' + (e.door === d ? ' selected' : '') + '>Way in ' + (d + 1) + '</option>').join('') + '</select>' +
         '<button class="secondary ed-x" type="button" data-f="del" aria-label="Take this one out">✕</button></div>').join('') + '</div>' +
       '<div class="btnrow"><button class="secondary" type="button" data-wadd="' + i + '">Add a monster</button></div>' +
-      (th ? '<p class="ed-threat">About as tough as <b>' + esc(th.like.wave) + '</b> in ' + esc(th.like.battle) + '. ' + th.words + '</p>' : '') + '</div>';
+      (th ? '<p class="ed-threat">About as tough as <b>' + esc(th.like.wave) + '</b> in ' + esc(th.like.battle) + '. ' + esc(th.words) + '</p>' : '') + '</div>';
   }).join('');
   const set = (i, list) => { c.waves[i].spawns = KC.spawnsOf(list); edChanged(true); edWaves(); edChecks(); };
   box.querySelectorAll('[data-wname]').forEach(el => el.addEventListener('input', () => { c.waves[+el.dataset.wname].name = el.value; edChanged(true); }));
