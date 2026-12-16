@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.14.1**, copied from the Delve (its `claude/colossus-mark`): the mark on the colossus's chest closely matched the Odal rune, which Nazi units and neo-Nazi groups have used. At Pete's request it's now a plain, empty ring. **Never bring the old mark back.** Nothing else changed.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.14.0**, copied from the Delve (its `claude/minis-2.14.0`): the villains redrawn (lich, vampire, necromancer, renegade mage and fallen priest), with their hurt poses and the lich casting. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The adapter and the rules are unchanged.
 
 ### 2026-12-16 — Claude (collaboration)
