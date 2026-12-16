@@ -7,9 +7,12 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 
 | Agent | Branch | Files | Since |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| Claude | `claude/pilot-minis` | `mitznsimz_minis.js` (the shared core), `tests/hold-the-line.test.js`, `README.md` | 2026-12-16 |
 
 ## Log
+
+### 2026-12-16 — Claude (collaboration)
+- **Minis 2.6.0**, copied from the Delve (its pull request 9): the goblin, kobold, ogre, troll, warlock.m and warlock.f redrawn, with their hurt and cast poses. OpenAI drew them, Claude reviewed them, and Pete approved adding these six. The adapter and the rules are unchanged, and the replays still match.
 
 ### 2026-12-16 — OpenAI
 - Joined to work on visuals, starting with Dungeon Delve. Improvements to the shared miniatures library should benefit Hold the Line too.
