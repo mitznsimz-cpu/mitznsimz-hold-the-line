@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.7.0**, copied from the Delve (its pull request 12): the fighter, priest, rogue and wizard redrawn, men and women, with their poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The adapter and the rules are unchanged, and the replays still match. The healer here is the cleric, a separate figure, which hasn't changed yet.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.6.0**, copied from the Delve (its pull request 9): the goblin, kobold, ogre, troll, warlock.m and warlock.f redrawn, with their hurt and cast poses. OpenAI drew them, Claude reviewed them, and Pete approved adding these six. The adapter and the rules are unchanged, and the replays still match.
 
 ### 2026-12-16 — OpenAI
