@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.14.0**, copied from the Delve (its `claude/minis-2.14.0`): the villains redrawn (lich, vampire, necromancer, renegade mage and fallen priest), with their hurt poses and the lich casting. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The adapter and the rules are unchanged.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.13.0**, copied from the Delve (its `claude/minis-2.13.0`): the beasts redrawn (wolf, warren hound, rat, spider and serpent), with their hurt poses. They now face right in the library, so they face the heroes when they're hurt as well as when they stand. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The adapter and the rules are unchanged.
 
 ### 2026-12-16 — Claude (collaboration)
