@@ -602,6 +602,15 @@ test('a battle draws without the calls Safari is slow at, from bitmaps, and buil
   await page.ctx.close();
 });
 
+test('on a wide board the two sides face each other', async () => {
+  const page = await open({ w: 1440, h: 900, campaign: true });
+  await battle(page, 'cellar', 'vaults', { auto: false });
+  const wrong = await page.evaluate(() => { const f = window.HTL_VIEW.faces, P = window.HTL;
+    return Object.keys(P.MONSTERS).filter(t => f(t) !== 'left').concat(Object.keys(P.HEROES).filter(t => f(t) !== 'right'), f('druid', 'bear') !== 'right' ? ['druid as a bear'] : []); });
+  assert(!wrong.length, 'facing the wrong way: ' + wrong.join(', '));
+  await page.ctx.close();
+});
+
 test('the board image has rounded corners and is fully opaque inside them', async () => {
   const page = await open({ w: 1280, h: 800, campaign: true });
   await battle(page, 'cellar', 'vaults', { auto: false });

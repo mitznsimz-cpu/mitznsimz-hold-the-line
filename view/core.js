@@ -13,7 +13,7 @@ let HERO_ORDER = trayFor(HTL.HERO_TYPES.slice(0, HTL.PARTY));
 let LOOKS = {};
 const herFigure = fig => { const root = (MitzMinis.id(fig) || fig).replace(/\.m$/, ''); return MitzMinis.has(root + '.f') ? root + '.f' : null; };
 const figType = type => { const fig = (PACK.heroes[type] && PACK.heroes[type].figure) || (PACK.monsters[type] && PACK.monsters[type].figure) || type; return LOOKS[type] === 'f' && PACK.heroes[type] && !PACK.heroes[type].figure ? herFigure(fig) || fig : fig; };
-// a hero sculpted facing left is turned to face the monsters on a board that runs left to right
+// on a board that runs left to right, heroes look right and monsters look left (see SPRL)
 const canLook = type => !!(PACK.heroes[type] && !PACK.heroes[type].figure && herFigure(type));
 const facesLeft = type => { const f = TableMinis.figure(figType(type)); return !!(f && f.sculpt && f.sculpt.face === 'left'); };
 // a borrowed figure stands on a hero base; a figure the library doesn't have yet shows as the proxy, on its side's base
@@ -78,8 +78,10 @@ let L = null, boardCache = null, V = null;
 const SPR = {}, SPRW = {}, SPRS = new Map(); // sprites, their white hit-flash silhouettes, and shaded copies for dark battles
 const PASS_FLOOR = '.~^+DH=G'; // squares a barrel rolls along
 const SPRP = new Map(); // posed sprites (minis 2.4.0), by type|pose: { sp, white }, or null when the figure has no such pose
-const SPRL = new Set(); // heroes whose figure is sculpted facing left: turned round on a left-to-right board
-const turned = sp => L.horiz && sp.form !== 'bear' && SPRL.has(sp.type);
+// Minis to turn round on a left-to-right board, so the two sides face each other: heroes sculpted facing left, and
+// monsters sculpted facing right. '__bear' is a druid in wild shape, who fights as a hero. Filled by buildSprites().
+const SPRL = new Set();
+const turned = sp => L.horiz && SPRL.has(sp.form === 'bear' ? '__bear' : sp.type);
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }

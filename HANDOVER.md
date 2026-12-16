@@ -12,6 +12,12 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.11.0**, copied from the Delve (its `claude/minis-2.11.0`): the undead redrawn (skeleton, skeleton archer, bone knight, ghoul and wraith), with their hurt poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them.
+- **Standing monsters now face the heroes on a wide board,** which Pete also approved. Before, only heroes were ever turned round, so side-on monsters looked away until they acted. `buildSprites()` in `view/board.js` fills `SPRL` with both. The cave bear is now marked as facing left in the library, and **a druid in wild shape now faces the monsters too.** New browser test: "on a wide board the two sides face each other", using a new read-only `HTL_VIEW.faces`.
+- **Still odd:** the left-facing beasts (wolf, rat, spider and so on) look away while they're being hurt, as their hurt poses are drawn that way. Drawing them facing right, when they're redrawn, will fix it.
+- The rules are unchanged.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.10.0**, copied from the Delve (its pull request 16): the goblin warband redrawn (hobgoblin, wolf rider, goblin archer, shaman and chief), with their poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The adapter and the rules are unchanged, and the replays still match.
 
 ### 2026-12-16 — Claude (collaboration)
