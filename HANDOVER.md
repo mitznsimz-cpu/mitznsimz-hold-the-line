@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-16 — Claude (collaboration)
+- **Minis 2.10.0**, copied from the Delve (its pull request 16): the goblin warband redrawn (hobgoblin, wolf rider, goblin archer, shaman and chief), with their poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The adapter and the rules are unchanged, and the replays still match.
+
+### 2026-12-16 — Claude (collaboration)
 - **Minis 2.9.1**, copied from the Delve (its pull requests 14 and 15): the barbarian, paladin, druid, monk and tinker redrawn, men and women, with their poses. That's every hero. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The adapter and the rules are unchanged, and the replays still match.
 
 ### 2026-12-16 — Claude (collaboration)
