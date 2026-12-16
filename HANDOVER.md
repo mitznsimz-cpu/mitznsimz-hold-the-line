@@ -7,7 +7,7 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 
 | Agent | Branch | Files | Since |
 | --- | --- | --- | --- |
-| Claude | `claude/pilot-minis` | `mitznsimz_minis.js` (the shared core), `tests/hold-the-line.test.js`, `README.md` | 2026-12-16 |
+| — | — | — | — |
 
 ## Log
 
