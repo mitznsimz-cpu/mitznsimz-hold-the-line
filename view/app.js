@@ -188,6 +188,8 @@ window.HTL_VIEW = Object.freeze({
     motes: motes ? { kind: motes.kind, n: motes.seeds.length } : null,
     floor: floorPat,
     lit: { on: !!SET.lit, standing: Object.values(SPR).filter(s => /\|lit$/.test(s.key)).length, poses: [...SPRP.values()].filter(p => p && p.lit).length, waiting: toLight.length } }),
+  // which way a standing mini looks on the board; form 'bear' is a druid in wild shape
+  faces: (type, form) => facesLeft(form === 'bear' ? 'caveBear' : type) !== turned({ type, form }) ? 'left' : 'right',
   speed: n => { speed = n; },
   // for the play bot (tools/playbot.js), read-only: where a square is on the screen, and the battle's numbers
   at: (lane, sq) => { if (!L) return null; const g = gpos(lane, sq), r = cv.getBoundingClientRect(); return { x: r.left + g.x, y: r.top + g.y }; },

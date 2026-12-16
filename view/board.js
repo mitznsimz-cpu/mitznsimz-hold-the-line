@@ -375,6 +375,8 @@ function buildSprites() {
   for (const k in SPR) delete SPR[k];
   for (const k in SPRW) delete SPRW[k];
   for (const t of Object.keys(PACK.heroes)) if (facesLeft(t)) SPRL.add(t);
+  for (const t of Object.keys(PACK.monsters)) if (!facesLeft(t)) SPRL.add(t);
+  if (facesLeft('caveBear')) SPRL.add('__bear');
   SPRU = L.cell * L.dpr;
 }
 // the board's minis are lit (Settings → Lit minis); the tavern's little line-ups stay as they were
