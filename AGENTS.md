@@ -29,6 +29,7 @@ This file is for every AI agent that works on this repo: Claude and OpenAI both.
   - `view/floors.js`: the themed floors.
   - `view/motes.js`: drifting particles.
   - `view/plaques.js`: trophies.
+  - `view/cats.js`: Mitz and Simz in the cats' corner.
   - `view/hud.js` and `view/tavern.js`: panels and the hub.
   - `motion.js`: movement and effects.
   - `mitznsimz_minis.js`: the figures.

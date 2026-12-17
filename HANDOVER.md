@@ -12,6 +12,10 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Mitz and Simz are in the cats' corner,** on `claude/cats-corner`. OpenAI drew them, Claude added the firelight, and Pete approved them. It's the new `view/cats.js`; `paintCats()` in `view/tavern.js` puts it up, showing whichever cat `CAMP.duty()` says is on watch. If it's missing or fails, the screen has words only.
+- They're the same two cats as in the Delve's `msdd_scenes.js`: both black, Mitz with a red collar and gold tag, Simz with a gold collar and red tag. Keep them alike. Rules and saves are unchanged.
+
+### 2026-12-17 — Claude (collaboration)
 - **A tavern table round the board,** on `claude/tavern-table`: warm wood, a lit candle, a tankard, a dice bag, a map and so on, and one paw print. OpenAI drew it, Claude tuned it, and Pete approved it. It's the new `view/table.js`.
 - `buildBoard()` paints it once, under the mat, through `paintTable()`. If it's missing or fails, `planks()` draws the old table. Things are placed by the room there is, never at fixed spots. Rules, saves and the mat are unchanged.
 

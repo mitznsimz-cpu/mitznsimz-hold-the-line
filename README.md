@@ -110,6 +110,7 @@ The page loads its scripts in this order:
 | `view/drawingboard.js` | Mitz's Drawing Board, the cellar editor: paint a floor, see the monsters' routes, play it. Cellars are kept in the browser apart from the campaign and earn nothing in it. Opens when the Red Wyrm's Lair is won |
 | `view/motes.js` | Dust, drips, embers, spores, leaves or snow drifting over the board, from each battle's theme (after the Delve's particles) |
 | `view/hud.js` | The battle's panels: the initiative track, the HUD and hero tray, the belt, the cats' powers, a mini's card, the next wave |
+| `view/cats.js` | The picture in the cats' corner: Mitz and Simz by the hearth, one on watch. Painted once. Optional: without it, words only |
 | `view/tavern.js` | The Cat & Mouse between battles: the hub and every room, and the common room where a party is picked |
 | `view/app.js` | Input, settings and credits, the main loop (with Frame timings and the adaptive sharpness), and boot |
 | `tools/playbot.js` | The play bot: plays the real screen by clicking what a player can, and reports page errors, frozen or stuck battles, impossible numbers and a campaign that changes across a reload. Four short runs are part of the full gate; `node tools/playbot.js --runs 8` for a longer look, `--campaign` to start with the cellar won |
