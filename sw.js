@@ -14,7 +14,7 @@ const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-32.
   'mitznsimz_minis.js', 'motion.js', 'sound.js', 'pack-core.js', 'msdd_materials.js', 'sim.js', 'simz.js', 'modes.js', 'cellars.js', 'campaign.js',
   'fonts/BarlowSemiCondensed-Medium.woff', 'fonts/BarlowSemiCondensed-SemiBold.woff', 'fonts/BarlowSemiCondensed-Bold.woff',
   'fonts/GrenzeGotisch-ExtraBold.woff',
-  'view/core.js', 'view/board.js', 'view/events.js', 'view/draw.js', 'view/motes.js', 'view/floors.js', 'view/plaques.js', 'view/drawingboard.js', 'view/hud.js', 'view/tavern.js', 'view/app.js'];
+  'view/core.js', 'view/table.js', 'view/board.js', 'view/events.js', 'view/draw.js', 'view/motes.js', 'view/floors.js', 'view/plaques.js', 'view/drawingboard.js', 'view/hud.js', 'view/tavern.js', 'view/app.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
