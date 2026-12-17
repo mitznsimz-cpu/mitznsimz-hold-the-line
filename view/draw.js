@@ -301,28 +301,14 @@ function onBarrel(ev) {
   }
   if (ev.downed >= 3) V.impacts.push({ at: t0 + dur, fn: () => V.pops.push({ t0: t0 + dur, lane: ev.lane, sq: Math.max(0, ev.to), ht: 0.8, kind: 'label', text: 'STRIKE!', col: '#f0cd6e' }) });
 }
+const TRAP_FIG = { spring: 'trap.spring' }; // the one whose figure goes by another name
 function drawTraps() {
   const c = L.cell;
   for (const tp of S.traps) {
     const p = gpos(tp.lane, tp.sq);
-    if (PACK.heroes[tp.kind]) { // caltrops and the oil flask: the minis' own figures, as on their cards
-      const sp = spr(tp.kind), k = 1 / L.dpr; // in the dark they dim with the minis, by the lights of the frame before
-      const level = L.dark ? Math.round(shadeAt({ gx: p.x, gy: p.y }, matRect(), V.lights || []) / SHADE_STEP) : 0;
-      ctx.drawImage(img(level > 0 ? shaded(tp.kind, sp, level) : sp.cv), p.x - sp.ax * k, p.y + c * 0.18 - sp.ay * k, sp.cv.width * k, sp.cv.height * k);
-      continue;
-    }
-    ctx.save(); ctx.translate(p.x, p.y + c * 0.12);
-    ctx.strokeStyle = '#2c2d2c'; ctx.lineWidth = Math.max(1, c * 0.018); ctx.fillStyle = '#b3b3ad';
-    if (tp.kind === 'bearings') {
-      ctx.fillStyle = '#c9c7c0';
-      for (const [dx, dy] of [[-0.2, -0.06], [0.14, -0.12], [0.03, 0.05], [-0.08, -0.17], [0.22, 0.04], [-0.14, 0.08], [0.08, -0.02]]) { ctx.beginPath(); ctx.arc(dx * c, dy * c, c * 0.028, 0, TAU); ctx.fill(); ctx.stroke(); }
-    } else { // spring trap: jaws
-      ctx.beginPath(); ctx.ellipse(0, 0, c * 0.2, c * 0.08, 0, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.beginPath();
-      for (let k = -3; k <= 3; k++) { ctx.moveTo(k * c * 0.05, -c * 0.03); ctx.lineTo(k * c * 0.05 + c * 0.02, -c * 0.09); }
-      ctx.stroke();
-    }
-    ctx.restore();
+    const key = TRAP_FIG[tp.kind] || tp.kind, sp = spr(key), k = 1 / L.dpr; // the minis' own figures, as on the cards
+    const level = L.dark ? Math.round(shadeAt({ gx: p.x, gy: p.y }, matRect(), V.lights || []) / SHADE_STEP) : 0; // dimmed with the minis, by the lights of the frame before
+    ctx.drawImage(img(level > 0 ? shaded(key, sp, level) : sp.cv), p.x - sp.ax * k, p.y + c * 0.18 - sp.ay * k, sp.cv.width * k, sp.cv.height * k);
   }
 }
 function drawGround(now) {

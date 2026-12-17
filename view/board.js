@@ -311,31 +311,13 @@ function img(cv) {
   if (!b) { BM.set(cv, 1); createImageBitmap(cv).then(x => BM.set(cv, x), () => BM.set(cv, 2)); } // 2: no bitmap, keep the canvas
   return cv;
 }
-function renderPillar(u) {
-  const W = Math.ceil(u * 1.0), H = Math.ceil(u * 1.95), cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const g = cv.getContext('2d'), cx = W / 2, sq = TableMinis.VIEWS.tabletop, lw = Math.max(1, u * 0.018), ol = 'rgba(30,28,26,.85)';
-  const base = H - u * 0.04, pw = u * 0.84, ph = u * 0.13, pd = pw * sq;
-  const block = (x, y, w, h, d, front, top) => { // a square block seen from the table: front face and top face
-    g.fillStyle = front; g.fillRect(x, y, w, h);
-    g.fillStyle = top; g.fillRect(x, y - d, w, d);
-    g.strokeStyle = ol; g.lineWidth = lw; g.strokeRect(x, y - d, w, d + h);
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y); g.stroke();
-  };
-  block(cx - pw / 2, base - ph, pw, ph, pd, '#6c6862', '#a29e96');
-  const sw = u * 0.48, sBot = base - ph - pd * 0.5, sTop = sBot - u * 1.12, er = sw / 2 * sq;
-  const sh = g.createLinearGradient(cx - sw / 2, 0, cx + sw / 2, 0);
-  sh.addColorStop(0, '#9d9991'); sh.addColorStop(0.28, '#c3bfb7'); sh.addColorStop(0.62, '#8e8a83'); sh.addColorStop(1, '#5a5751');
-  g.fillStyle = sh;
-  g.beginPath(); g.moveTo(cx - sw / 2, sTop); g.lineTo(cx - sw / 2, sBot); g.ellipse(cx, sBot, sw / 2, er, 0, Math.PI, 0, true); g.lineTo(cx + sw / 2, sTop); g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(40,37,34,.32)'; g.lineWidth = Math.max(1, u * 0.014);
-  for (const f of [-0.3, -0.1, 0.1, 0.3]) { const x = cx + f * sw; g.beginPath(); g.moveTo(x, sTop + u * 0.02); g.lineTo(x, sBot + er * Math.sqrt(1 - (f * 2) * (f * 2)) - u * 0.02); g.stroke(); }
-  g.strokeStyle = ol; g.lineWidth = lw;
-  g.beginPath(); g.moveTo(cx - sw / 2, sTop); g.lineTo(cx - sw / 2, sBot); g.ellipse(cx, sBot, sw / 2, er, 0, Math.PI, 0, true); g.lineTo(cx + sw / 2, sTop); g.stroke();
-  g.strokeStyle = 'rgba(30,28,26,.45)'; g.beginPath(); g.moveTo(cx + sw * 0.12, sTop + u * 0.35); g.lineTo(cx + sw * 0.2, sTop + u * 0.5); g.lineTo(cx + sw * 0.14, sTop + u * 0.62); g.stroke(); // a chip
-  const cw = u * 0.64, chh = u * 0.12;
-  block(cx - cw / 2, sTop - chh, cw, chh, cw * sq, '#77736c', '#b6b2aa');
-  return { cv, ax: cx, ay: base - ph - pd * 0.5 };
+function renderPillar(u) { // the minis' own pillar, on its own stone foot; its square's centre is the middle of that foot
+  const sp = TableMinis.sprite('pillar', u, { lit: !!SET.lit });
+  // a little darker and warmer than the minis, so it stays scenery
+  const cv = document.createElement('canvas'); cv.width = sp.cv.width; cv.height = sp.cv.height;
+  const g = cv.getContext('2d'); g.drawImage(sp.cv, 0, 0);
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(72,62,48,.30)'; g.fillRect(0, 0, cv.width, cv.height);
+  return { cv, ax: sp.ax, ay: sp.ay - u * 0.15 };
 }
 function drawPillar(st, list) {
   const s = PILLAR, k = 1 / L.dpr, c = L.cell;

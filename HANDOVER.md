@@ -12,6 +12,12 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Minis core 2.22.0,** copied from the Delve, on `claude/minis-2.22.0`: scenery for us, `pillar`, `trap.spring` and `bearings`. OpenAI drew them, Claude reviewed them, and Pete approved adding them. The other 94 figures are unchanged.
+- **Every trap on the floor is a mini now.** `drawTraps()` draws nothing by hand. `renderPillar()` uses the library's pillar, a little darker and warmer than the minis. It has `"base": false`, so no round base. Rules and balance are untouched.
+- The browser test added for 2.21.0 now covers all four traps and the pillar. It used to check that the spring trap was drawn by hand.
+
+
+### 2026-12-17 — Claude (collaboration)
 - **Minis core 2.21.0,** copied from the Delve, on `claude/minis-2.21.0`: the six props redrawn (ballista, barricade, caltrops, font.holy, oil.flask and the stand-in, proxy), with 5 hurt poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Our adapter and the other 88 figures are unchanged. All 94 figures are redrawn now.
 - **Caltrops and oil flasks lie on the floor as their own minis.** `drawTraps()` in `view/draw.js` used small marks of its own, which were hard to see. In a dark battle they dim like the minis: the shading moved out of `shadeAll()` into `shadeAt()`, with the same sums. The spring trap and ball bearings have no figures and look as before. Rules and balance are untouched. New browser test: "caltrops and an oil flask lie on the floor as their own minis…".
 
