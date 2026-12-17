@@ -119,6 +119,27 @@ test('the table is painted round the board on every shape of screen, the same ea
   }
 });
 
+/* ---------- the cats' corner ---------- */
+test('the cats’ corner shows the cat on watch, changes with the turn, and stands without its picture', async () => {
+  for (const size of [{ w: 1280, h: 800 }, { w: 390, h: 844, dpr: 2 }]) {
+    const page = await open({ ...size, campaign: true });
+    const r = await page.evaluate(() => {
+      const pic = () => document.querySelector('#overlay canvas.cats-pic'), duty = CAMP.duty(camp), out = { duty };
+      showCats(); const a = pic(); out.first = a && a.dataset.watch; out.inside = a && a.getBoundingClientRect().width <= document.querySelector('#overlay .panel').clientWidth; const one = a && a.toDataURL();
+      out.text = document.querySelector('#overlay .persona').textContent;
+      const p = HTLCats.corner; HTLCats.corner = () => { throw new Error('x'); }; showCats(); out.without = !pic() && !!document.querySelector('#overlay #btnBack'); HTLCats.corner = p; showCats();
+      out.same = pic().toDataURL() === one;
+      document.querySelector('#overlay .panel').innerHTML = '<div></div>'; paintCats(duty === 'mitz' ? 'simz' : 'mitz'); out.other = pic() && pic().toDataURL() !== one;
+      return out;
+    });
+    assert(r.first === r.duty, 'the picture shows ' + r.first + ' on watch, not ' + r.duty);
+    assert(new RegExp('^' + r.duty, 'i').test(r.text), 'the words and the picture disagree');
+    assert(r.inside && r.same && r.other && r.without, JSON.stringify(r));
+    assert(!page.errors.length, page.errors.join(' | '));
+    await page.ctx.close();
+  }
+});
+
 /* ---------- the page ---------- */
 test('the page loads with no errors on a desktop and a phone, with its tab name and icons', async () => {
   for (const size of [{ w: 1280, h: 800 }, { w: 390, h: 844, dpr: 3 }]) {

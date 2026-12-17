@@ -1648,10 +1648,11 @@ test('cellars: Mitz’s drawing board opens with the house, when the Red Wyrm’
 });
 
 // ---------- motes ----------
-test('the tavern table is kept for playing offline, draws nothing by chance of its own, and reads no pixels', () => {
-  const t = read('view/table.js');
-  assert.ok(/'view\/table\.js'/.test(read('sw.js')), 'sw.js does not keep view/table.js');
-  assert.ok(!/Math\.random|Date\b|getImageData|\.filter\b|https?:/.test(t));
+test('the tavern table and the cats are kept for playing offline, draw nothing by chance of their own, and read no pixels', () => {
+  for (const f of ['view/table.js', 'view/cats.js']) {
+    assert.ok(read('sw.js').includes("'" + f + "'"), 'sw.js does not keep ' + f);
+    assert.ok(!/Math\.random|Date\b|getImageData|\.filter\b|https?:/.test(read(f)), f);
+  }
 });
 
 test('every battle has a theme the page has motes for, and every theme names a kind of mote', () => {
@@ -1811,7 +1812,7 @@ test('every monster card says what each of its traits does', () => {
 
 // ---------- coverage: every mini fights somewhere ----------
 test('the page loads the shared minis, then the pack, then the rules, then the game', () => {
-  const page = read('index.html'), order = ['mitznsimz_minis.js', 'motion.js', 'sound.js', 'pack-core.js', 'sim.js', 'simz.js', 'modes.js', 'cellars.js', 'campaign.js', 'view/core.js', 'view/table.js', 'view/board.js', 'view/events.js', 'view/draw.js', 'view/motes.js', 'view/floors.js', 'view/plaques.js', 'view/drawingboard.js', 'view/hud.js', 'view/tavern.js', 'view/app.js'].map(f => page.indexOf('<script src="' + f + '"></script>'));
+  const page = read('index.html'), order = ['mitznsimz_minis.js', 'motion.js', 'sound.js', 'pack-core.js', 'sim.js', 'simz.js', 'modes.js', 'cellars.js', 'campaign.js', 'view/core.js', 'view/table.js', 'view/board.js', 'view/events.js', 'view/draw.js', 'view/motes.js', 'view/floors.js', 'view/plaques.js', 'view/drawingboard.js', 'view/hud.js', 'view/cats.js', 'view/tavern.js', 'view/app.js'].map(f => page.indexOf('<script src="' + f + '"></script>'));
   assert.ok(order.every(i => i > 0), 'a script tag is missing: ' + order);
   assert.ok(order.every((i, k) => !k || i > order[k - 1]), 'scripts load out of order');
   assert.ok(!/MINI CORE START/.test(page), 'the page should load mitznsimz_minis.js, not carry a copy');

@@ -194,6 +194,17 @@ function showArmoury(from) {
 }
 
 /* ---------- the cats' corner: Mitz and Simz, and whose turn it is to keep watch ---------- */
+function paintCats(duty) { // the picture at the top, painted once for this width; a decoration, so screen readers skip it
+  if (typeof HTLCats === 'undefined') return;
+  try {
+    const panel = document.querySelector('#overlay .panel'), cs = getComputedStyle(panel), W = Math.round(panel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    const H = Math.round(Math.min(innerHeight * 0.42, W * 0.5)), k = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas');
+    if (!(W > 0 && H > 0)) return;
+    c.width = Math.round(W * k); c.height = Math.round(H * k); c.className = 'cats-pic'; c.setAttribute('aria-hidden', 'true'); c.dataset.watch = duty;
+    const g = c.getContext('2d'); g.scale(k, k); HTLCats.corner(g, { W, H, watch: duty, rnd: mulberry(11) });
+    panel.insertBefore(c, panel.firstChild);
+  } catch (e) { /* the words stand without it */ }
+}
 function showCats(from) {
   const o = $('overlay'), duty = CAMP.duty(camp), P = HTL.POWERS;
   const card = k => { const p = P[k], on = p.cat === duty, name = p.cat === 'mitz' ? 'Mitz' : 'Simz';
@@ -205,6 +216,7 @@ function showCats(from) {
     '<p class="diff-line">They take turns keeping watch, battle by battle. In a battle, tap a cat in the bar at the top, then the mat.</p>' +
     '<div class="btnrow"><button class="secondary" id="btnBack" type="button">Back to the bar</button></div></div>';
   o.hidden = false;
+  paintCats(duty);
   $('btnBack').addEventListener('click', () => showTavern(from));
   $('btnBack').focus();
 }
