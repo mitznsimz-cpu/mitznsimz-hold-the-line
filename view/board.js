@@ -4,13 +4,14 @@
 'use strict';
 
 /* ---------- the table, the mat, the dungeon threshold, the tavern wall ---------- */
-function buildBoard() {
-  const b = boardCache = document.createElement('canvas');
-  b.width = cv.width; b.height = cv.height;
-  const g = b.getContext('2d'); g.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+function paintTable(g) {
+  if (typeof HTLTable === 'undefined') return false;
+  g.save();
+  try { HTLTable.paint(g, { W: L.W, H: L.H, cell: L.cell, horiz: L.horiz, dark: !!L.dark, mat: matRect(), tavern: tavRect(), rnd: mulberry(11) }); return true; }
+  catch (e) { return false; } finally { g.restore(); }
+}
+function planks(g) {
   const c = L.cell, W = L.W, H = L.H, r = mulberry(11);
-
-  // walnut planks
   const pw = Math.max(46, c * 1.25), woods = ['#211712', '#1c130f', '#24190f', '#1f1511', '#22170f'];
   for (let y = -r() * pw; y < H; y += pw) {
     g.fillStyle = woods[Math.floor(r() * woods.length)]; g.fillRect(0, y, W, pw);
@@ -21,6 +22,15 @@ function buildBoard() {
       g.bezierCurveTo(W * .3, gy + (r() - .5) * 6, W * .7, gy + (r() - .5) * 6, W, gy + (r() - .5) * 4); g.stroke();
     }
   }
+}
+function buildBoard() {
+  const b = boardCache = document.createElement('canvas');
+  b.width = cv.width; b.height = cv.height;
+  const g = b.getContext('2d'); g.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+  const c = L.cell, W = L.W, H = L.H, r = mulberry(11);
+
+  // the tavern table (view/table.js); without it, plain walnut planks
+  if (!paintTable(g)) planks(g);
 
   // vinyl battle mat
   const m = matRect(), mg = c * 0.1;

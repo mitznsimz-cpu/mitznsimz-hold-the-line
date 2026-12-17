@@ -23,6 +23,7 @@ This file is for every AI agent that works on this repo: Claude and OpenAI both.
   - **Rules:** `sim.js`, `pack-core.js`, `modes.js` and `campaign.js` hold the rules, and never touch the page.
   - **View:** the files in `view/` draw what the rules send. They are plain scripts sharing one scope, loaded in the order in `index.html`. Only `view/app.js` starts anything.
 - **Where the visuals live:**
+  - `view/table.js`: the tavern table round the mat.
   - `view/board.js`: the mat and the minis as sprites.
   - `view/draw.js`: each frame, in depth order.
   - `view/floors.js`: the themed floors.

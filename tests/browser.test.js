@@ -98,6 +98,27 @@ const CAP30 = `(() => { const raf = window.requestAnimationFrame.bind(window); l
   window.requestAnimationFrame = cb => raf(function tick(ts) { if (ts < next) return raf(tick); next = ts + 31.3; cb(ts); }); })()`;
 const saved = page => page.evaluate(k => (JSON.parse(localStorage.getItem(k) || '{}').boardPx) || null, SETTINGS);
 
+/* ---------- the tavern table ---------- */
+test('the table is painted round the board on every shape of screen, the same each time, and plain planks stand in for it', async () => {
+  const look = page => page.evaluate(() => {
+    const at = (cv, x, y, w, h) => { const d = cv.getContext('2d').getImageData(Math.round(x * L.dpr), Math.round(y * L.dpr), Math.max(1, Math.round(w * L.dpr)), Math.max(1, Math.round(h * L.dpr))).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / (d.length / 4) / 3; };
+    const m = matRect(), one = boardCache.toDataURL(); buildBoard(); const same = boardCache.toDataURL() === one, with_ = [at(boardCache, 12, 12, L.W * 0.3, 10), at(boardCache, m.x, m.y, m.w, m.h)];
+    const keep = HTLTable.paint; HTLTable.paint = () => { throw new Error('x'); }; buildBoard(); const plain = [at(boardCache, 12, 12, L.W * 0.3, 10), at(boardCache, m.x, m.y, m.w, m.h)]; HTLTable.paint = keep; buildBoard();
+    return { same, table: with_, plain };
+  });
+  for (const size of [{ w: 1280, h: 800 }, { w: 390, h: 844, dpr: 3 }, { w: 800, h: 390, dpr: 2 }, { w: 820, h: 1180 }]) for (const id of ['vaults', 'caves']) {
+    const page = await open({ ...size, campaign: true }), name = size.w + ' by ' + size.h + ', ' + id;
+    await battle(page, 'cellar', id);
+    const r = await look(page);
+    assert(r.same, name + ': the table changed when it was painted again');
+    assert(Math.abs(r.table[0] - r.plain[0]) > 1.5, name + ': no table');
+    assert(Math.abs(r.table[1] - r.plain[1]) < 0.6, name + ': the mat changed with the table (' + r.table[1] + ', ' + r.plain[1] + ')');
+    assert(r.table[0] < r.table[1], name + ': the table is brighter than the mat');
+    assert(!page.errors.length, name + ': ' + page.errors.join(' | '));
+    await page.ctx.close();
+  }
+});
+
 /* ---------- the page ---------- */
 test('the page loads with no errors on a desktop and a phone, with its tab name and icons', async () => {
   for (const size of [{ w: 1280, h: 800 }, { w: 390, h: 844, dpr: 3 }]) {

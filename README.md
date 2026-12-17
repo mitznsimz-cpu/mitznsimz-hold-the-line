@@ -101,6 +101,7 @@ The page loads its scripts in this order:
 | `modes.js` | Endless, the Daily Challenge, the Boss Rush, the puzzles and Reverse |
 | `campaign.js` | The tavern hub: progress, takings, upgrades, trophies and the save |
 | `view/core.js` | The view's setup: settings, the battle state it draws, and laying the board out to fit the window |
+| `view/table.js` | The tavern table round the mat: wood, a lit candle, a tankard, dice and so on, placed by the room each screen has. Painted once. Optional: without it, plain planks |
 | `view/board.js` | The board's pieces: the mat, the pillars, and the minis as sprites with their poses |
 | `view/events.js` | Each event from the rules becomes animation, sound and words on the board |
 | `view/draw.js` | Drawing the board each frame, in depth order, with the effects on top |
