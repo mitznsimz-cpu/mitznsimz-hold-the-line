@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Minis core 2.19.0,** copied from the Delve, on `claude/minis-2.19.0`: the cave creatures redrawn (bear, bat, beetle, ankheg and rust.monster), with 5 hurt poses. Pete approved adding them. The bear and beetle face right now, with no `face: "left"`; `SPRL` in `view/board.js` works that out for itself. Our adapter and the other 89 figures are unchanged.
+
+### 2026-12-17 — Claude (collaboration)
 - **Minis core 2.18.0,** copied from the Delve, on `claude/minis-2.18.0`: the swamp creatures redrawn (lizardfolk, frog, crab, leech and drowned), with 5 hurt poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Our adapter and the other 89 figures are unchanged.
 
 ### 2026-12-17 — Claude (collaboration)
