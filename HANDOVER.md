@@ -12,6 +12,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Minis core 2.17.0,** copied from the Delve, on `claude/minis-2.17.0`: the famous monsters redrawn (dragon.red, medusa, mimic, salamander and horror), with 5 poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Our adapter and the other 89 figures are unchanged.
+
+### 2026-12-17 — Claude (collaboration)
 - **Minis core 2.16.0,** copied from the Delve, on `claude/minis-2.16.0`: the rest of the undead redrawn (wight, mummy, crypt.warden, bone.titan and shade), with 7 poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them.
 - **The crosses on paladin.m, paladin.f and priest.m are paw prints now,** at Pete's request. Don't bring the crosses back. Our adapter and the other 86 figures are unchanged.
 
