@@ -12,6 +12,11 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-17 — Claude (collaboration)
+- **Minis core 2.21.0,** copied from the Delve, on `claude/minis-2.21.0`: the six props redrawn (ballista, barricade, caltrops, font.holy, oil.flask and the stand-in, proxy), with 5 hurt poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Our adapter and the other 88 figures are unchanged. All 94 figures are redrawn now.
+- **Caltrops and oil flasks lie on the floor as their own minis.** `drawTraps()` in `view/draw.js` used small marks of its own, which were hard to see. In a dark battle they dim like the minis: the shading moved out of `shadeAll()` into `shadeAt()`, with the same sums. The spring trap and ball bearings have no figures and look as before. Rules and balance are untouched. New browser test: "caltrops and an oil flask lie on the floor as their own minis…".
+
+
+### 2026-12-17 — Claude (collaboration)
 - **Minis core 2.20.0,** copied from the Delve, on `claude/minis-2.20.0`: the small creatures redrawn (imp, ember, wisp, gloom, grub and ooze.cube), with 6 hurt poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Our adapter and the other 88 figures are unchanged. Every hero and monster is redrawn now; only the six props are left.
 
 ### 2026-12-17 — Claude (collaboration)

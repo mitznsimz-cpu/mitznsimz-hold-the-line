@@ -305,21 +305,17 @@ function drawTraps() {
   const c = L.cell;
   for (const tp of S.traps) {
     const p = gpos(tp.lane, tp.sq);
+    if (PACK.heroes[tp.kind]) { // caltrops and the oil flask: the minis' own figures, as on their cards
+      const sp = spr(tp.kind), k = 1 / L.dpr; // in the dark they dim with the minis, by the lights of the frame before
+      const level = L.dark ? Math.round(shadeAt({ gx: p.x, gy: p.y }, matRect(), V.lights || []) / SHADE_STEP) : 0;
+      ctx.drawImage(img(level > 0 ? shaded(tp.kind, sp, level) : sp.cv), p.x - sp.ax * k, p.y + c * 0.18 - sp.ay * k, sp.cv.width * k, sp.cv.height * k);
+      continue;
+    }
     ctx.save(); ctx.translate(p.x, p.y + c * 0.12);
     ctx.strokeStyle = '#2c2d2c'; ctx.lineWidth = Math.max(1, c * 0.018); ctx.fillStyle = '#b3b3ad';
     if (tp.kind === 'bearings') {
       ctx.fillStyle = '#c9c7c0';
       for (const [dx, dy] of [[-0.2, -0.06], [0.14, -0.12], [0.03, 0.05], [-0.08, -0.17], [0.22, 0.04], [-0.14, 0.08], [0.08, -0.02]]) { ctx.beginPath(); ctx.arc(dx * c, dy * c, c * 0.028, 0, TAU); ctx.fill(); ctx.stroke(); }
-    } else if (tp.kind === 'caltrops') {
-      for (const [dx, dy] of [[-0.18, -0.05], [0.12, -0.1], [0.02, 0.06], [-0.06, -0.16], [0.2, 0.05]]) {
-        ctx.beginPath();
-        for (let k = 0; k < 3; k++) { const a = k * TAU / 3 + dx * 9; ctx.moveTo(dx * c, dy * c); ctx.lineTo((dx + Math.cos(a) * 0.06) * c, (dy + Math.sin(a) * 0.035) * c); }
-        ctx.stroke();
-      }
-    } else if (tp.kind === 'oil') {
-      ctx.beginPath(); ctx.ellipse(0, 0, c * 0.22, c * 0.09, 0, 0, TAU); ctx.fillStyle = 'rgba(30,22,10,.45)'; ctx.fill();
-      ctx.beginPath(); ctx.ellipse(0, -c * 0.1, c * 0.09, c * 0.11, 0, 0, TAU); ctx.fillStyle = '#9a7a45'; ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#5b4426'; ctx.fillRect(-c * 0.025, -c * 0.27, c * 0.05, c * 0.08);
     } else { // spring trap: jaws
       ctx.beginPath(); ctx.ellipse(0, 0, c * 0.2, c * 0.08, 0, 0, TAU); ctx.fill(); ctx.stroke();
       ctx.beginPath();
@@ -460,16 +456,16 @@ function lightsOf(list) {
 }
 function shadeAll(list) {
   const m = matRect(), lights = lightsOf(list);
-  for (const st of list) {
-    if (st.pillar) continue;
-    const f = clamp(L.horiz ? (st.gx - m.x) / m.w : (m.y + m.h - st.gy) / m.h, 0, 1);
-    let i = 1; while (i < DARK_STOPS.length - 1 && DARK_STOPS[i][0] < f) i++;
-    const [f0, a0] = DARK_STOPS[i - 1], [f1, a1] = DARK_STOPS[i];
-    let shade = a0 + (a1 - a0) * clamp((f - f0) / (f1 - f0), 0, 1), lit = 0;
-    for (const l of lights) lit = Math.max(lit, clamp(1 - Math.hypot(st.gx - l.x, st.gy - l.y) / l.r, 0, 1));
-    st.shade = shade * (1 - lit * 0.85);
-  }
+  for (const st of list) if (!st.pillar) st.shade = shadeAt(st, m, lights);
   V.lights = lights;
+}
+function shadeAt(st, m, lights) {
+  const f = clamp(L.horiz ? (st.gx - m.x) / m.w : (m.y + m.h - st.gy) / m.h, 0, 1);
+  let i = 1; while (i < DARK_STOPS.length - 1 && DARK_STOPS[i][0] < f) i++;
+  const [f0, a0] = DARK_STOPS[i - 1], [f1, a1] = DARK_STOPS[i];
+  let shade = a0 + (a1 - a0) * clamp((f - f0) / (f1 - f0), 0, 1), lit = 0;
+  for (const l of lights) lit = Math.max(lit, clamp(1 - Math.hypot(st.gx - l.x, st.gy - l.y) / l.r, 0, 1));
+  return shade * (1 - lit * 0.85);
 }
 // warm pools round the light-bearers and blasts on a dark battle: a few small glows, cheap on a crowded mat
 function drawGlows(list) {

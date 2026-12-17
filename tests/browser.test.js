@@ -183,6 +183,30 @@ test('the minis are lit, their poses are lit in the background before the fighti
   assert(!page.errors.length, page.errors.join('\n'));
   await page.ctx.close();
 });
+test('caltrops and an oil flask lie on the floor as their own minis, dimmed in the dark, and a spring trap keeps its jaws', async () => {
+  for (const id of ['warren', 'caves']) {
+    const page = await open({ campaign: true });
+    await battle(page, 'cellar', id, { auto: false });
+    const seen = await page.evaluate(() => {
+      S.traps = [];
+      const free = []; for (let l = 0; l < L.map.h; l++) for (let q = 1; q < L.map.w; q++) if (L.map.rows[l][q] === '.') free.push([l, q]);
+      ['caltrops', 'oil', 'spring'].forEach((kind, i) => S.traps.push({ id: 9000 + i, kind, lane: free[i][0], sq: free[i][1], uses: 1 }));
+      const own = new Map(['caltrops', 'oil'].map(t => [spr(t), t])), n = [], di = ctx.drawImage, sh = window.shaded;
+      let strokes = 0; const st = ctx.stroke;
+      window.shaded = (key, sp, level) => { n.push(own.get(sp) + ' dimmed'); return sh(key, sp, level); };
+      ctx.drawImage = function () { n.push('drawn'); return di.apply(this, arguments); };
+      ctx.stroke = function () { strokes++; return st.apply(this, arguments); };
+      drawTraps(); delete ctx.drawImage; delete ctx.stroke; window.shaded = sh;
+      return { drawn: n.filter(x => x === 'drawn').length, dimmed: n.filter(x => /dimmed/.test(x)), strokes, dark: L.dark };
+    });
+    assert(seen.drawn === 2, id + ': two figures drawn: ' + JSON.stringify(seen));
+    assert(seen.strokes === 2, id + ': only the spring trap is drawn by hand');
+    assert(seen.dark ? seen.dimmed.every(x => /^(caltrops|oil) dimmed$/.test(x)) : !seen.dimmed.length, JSON.stringify(seen));
+    if (id === 'caves') assert(seen.dark, 'the caves are dark');
+    assert(!page.errors.length, page.errors.join('\n'));
+    await page.ctx.close();
+  }
+});
 test('each battle is laid with its themed floor, Settings goes back to the mat, and without WebGL 2 the mat stays', async () => {
   let page = await open();
   await battle(page, 'cellar', 'warren', { auto: false });
