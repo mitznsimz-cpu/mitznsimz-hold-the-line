@@ -11,6 +11,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 
 ## Log
 
+### 2026-12-17 — Claude (collaboration)
+- **Minis core 2.15.0,** copied from the Delve, on `claude/minis-2.15.0`: the constructs redrawn (sentinel, gargoyle, golem.clay, armour.animated and colossus), with 4 hurt poses. OpenAI drew them, Claude reviewed them, and Pete approved adding them. Our adapter and the other 89 figures are unchanged.
+
 ### 2026-12-16 — Claude (collaboration)
 - **Minis 2.14.1**, copied from the Delve (its `claude/colossus-mark`): the mark on the colossus's chest closely matched the Odal rune, which Nazi units and neo-Nazi groups have used. At Pete's request it's now a plain, empty ring. **Never bring the old mark back.** Nothing else changed.
 
