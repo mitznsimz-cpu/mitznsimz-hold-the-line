@@ -1809,7 +1809,7 @@ test('the page loads the shared minis, then the pack, then the rules, then the g
   assert.ok(order.every(i => i > 0), 'a script tag is missing: ' + order);
   assert.ok(order.every((i, k) => !k || i > order[k - 1]), 'scripts load out of order');
   assert.ok(!/MINI CORE START/.test(page), 'the page should load mitznsimz_minis.js, not carry a copy');
-  assert.strictEqual(sandbox.MITZ_MINIS_VERSION, '2.19.0', 'Hold the Line is checked against minis 2.19.0');
+  assert.strictEqual(sandbox.MITZ_MINIS_VERSION, '2.20.0', 'Hold the Line is checked against minis 2.20.0');
 });
 test('what each unit is made of comes from the minis library (2.3.0), and every material is one motion can draw', () => {
   const MM = sandbox.MitzMinis, fig = t => (HTL.PACK.heroes[t] && HTL.PACK.heroes[t].figure) || t;
