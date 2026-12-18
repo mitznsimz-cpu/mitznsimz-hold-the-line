@@ -11,6 +11,10 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 
 ## Log
 
+### 2026-12-18 — Claude (Hold the Line)
+- **Heroes take turns as him and her on the board,** on `claude/mixed-looks`, at Pete's request. The common room's look button now cycles **Both** (the default), Him, Her. With Both, each kind of hero alternates as it's placed, the first of a battle either way at random. View only: the rules never see a look.
+- How: a figure key per hero sprite, `fighter~f` / `fighter~m` (`lookKey`, `skinFor` in `view/core.js`; `sp.skin`, read by `spriteKey()` in `view/board.js`). Sprites, flashes, poses and facing (`SPRL`) are cached per key, and both looks are warmed when the board is laid out. The save's `looks` now keeps `'m'` as well as `'f'`; absent means both, so a player who never chose now sees both. Live saves load unchanged. New read-only `HTL_VIEW.skins()`; new browser test.
+
 ### 2026-12-18 — Claude (collaboration)
 - **Released as v1.11.0,** at Pete's request: version numbers only. The notes are in the pull request.
 

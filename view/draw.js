@@ -106,7 +106,7 @@ function drawShadow(st) {
 }
 function drawSprite(st) {
   const bear = st.sp.form === 'bear', key = spriteKey(st.sp), pp = st.pose ? poseSprite(key, st.pose) : null, k = 1 / L.dpr, c = L.cell;
-  const s = pp ? pp.sp : spr(bear ? '__bear' : st.sp.type);
+  const s = pp ? pp.sp : spr(spriteKey(st.sp));
   if (st.sp.inside) return; // swallowed by a gelatinous cube
   ctx.save();
   ctx.globalAlpha = st.alpha;
@@ -119,7 +119,7 @@ function drawSprite(st) {
   const level = st.shade ? Math.round(st.shade / SHADE_STEP) : 0;
   ctx.drawImage(img(level > 0 ? shaded(pp ? key + '|' + st.pose : key, s, level) : s.cv), -s.ax * k, -s.ay * k, s.cv.width * k, s.cv.height * k);
   if (st.sp.stone) ctx.filter = 'none';
-  if (st.flash > 0) { ctx.globalAlpha = st.alpha * st.flash * 0.8; ctx.drawImage(img(pp ? pp.white : sprW(bear ? '__bear' : st.sp.type)), -s.ax * k, -s.ay * k, s.cv.width * k, s.cv.height * k); }
+  if (st.flash > 0) { ctx.globalAlpha = st.alpha * st.flash * 0.8; ctx.drawImage(img(pp ? pp.white : sprW(spriteKey(st.sp))), -s.ax * k, -s.ay * k, s.cv.width * k, s.cv.height * k); }
   ctx.restore();
 }
 function drawLevel(st) { // one gold chevron per level past the first, painted on the front of the base
@@ -161,7 +161,7 @@ function drawPlacement() {
 }
 function drawGhost() {
   if (!selected || !hover || !started || paused || HTL.canPlace(S, selected, hover.lane, hover.sq)) return;
-  const s = spr(selected), k = 1 / L.dpr, p = gpos(hover.lane, hover.sq);
+  const s = spr(skinFor(selected, true)), k = 1 / L.dpr, p = gpos(hover.lane, hover.sq); // the look the next one will stand in
   ctx.globalAlpha = 0.5; ctx.save(); ctx.translate(p.x, p.y); if (L.horiz && SPRL.has(selected)) ctx.scale(-1, 1);
   ctx.drawImage(img(s.cv), -s.ax * k, -s.ay * k, s.cv.width * k, s.cv.height * k); ctx.restore(); ctx.globalAlpha = 1;
 }

@@ -12,12 +12,27 @@ let HERO_ORDER = trayFor(HTL.HERO_TYPES.slice(0, HTL.PARTY));
 // a hero stands as his figure or hers (minis 2.5.0 has both for every hero); the campaign remembers which
 let LOOKS = {};
 const herFigure = fig => { const root = (MitzMinis.id(fig) || fig).replace(/\.m$/, ''); return MitzMinis.has(root + '.f') ? root + '.f' : null; };
-const figType = type => { const fig = (PACK.heroes[type] && PACK.heroes[type].figure) || (PACK.monsters[type] && PACK.monsters[type].figure) || type; return LOOKS[type] === 'f' && PACK.heroes[type] && !PACK.heroes[type].figure ? herFigure(fig) || fig : fig; };
+// A figure key is a type, or a hero's type with the look it stands in: 'fighter~f' her figure, 'fighter~m' his. A plain
+// type follows the tavern's choice (LOOKS), and him where the choice is both.
+const lookKey = key => { const i = key.indexOf('~'); return i < 0 ? [key, ''] : [key.slice(0, i), key.slice(i + 1)]; };
+const figType = key => { const [type, lk] = lookKey(key); const fig = (PACK.heroes[type] && PACK.heroes[type].figure) || (PACK.monsters[type] && PACK.monsters[type].figure) || type; return (lk || LOOKS[type]) === 'f' && PACK.heroes[type] && !PACK.heroes[type].figure ? herFigure(fig) || fig : fig; };
+// The look a hero placed now stands in: his or hers as the tavern chose, or, where the choice is both (the default),
+// each kind of hero takes turns, the first of a battle either at random. peek: which the next one will be, without
+// taking the turn. View only: the rules never see a look.
+let lookTurn = {};
+function skinFor(type, peek) {
+  if (!canLook(type)) return type;
+  if (LOOKS[type] === 'f' || LOOKS[type] === 'm') return type + '~' + LOOKS[type];
+  if (!(type in lookTurn)) lookTurn[type] = Math.random() < 0.5 ? 'm' : 'f';
+  const lk = lookTurn[type];
+  if (!peek) lookTurn[type] = lk === 'm' ? 'f' : 'm';
+  return type + '~' + lk;
+}
 // on a board that runs left to right, heroes look right and monsters look left (see SPRL)
 const canLook = type => !!(PACK.heroes[type] && !PACK.heroes[type].figure && herFigure(type));
 const facesLeft = type => { const f = TableMinis.figure(figType(type)); return !!(f && f.sculpt && f.sculpt.face === 'left'); };
 // a borrowed figure stands on a hero base; a figure the library doesn't have yet shows as the proxy, on its side's base
-const figOpts = type => (PACK.heroes[type] && PACK.heroes[type].figure) || !TableMinis.has(figType(type)) ? { faction: PACK.heroes[type] ? 'hero' : 'monster' } : undefined;
+const figOpts = key => { const type = lookKey(key)[0]; return (PACK.heroes[type] && PACK.heroes[type].figure) || !TableMinis.has(figType(key)) ? { faction: PACK.heroes[type] ? 'hero' : 'monster' } : undefined; };
 const TICK = 0.05;
 /* Text that came from outside the game's own code (a file, this browser's storage, a cellar someone shared) is shown as
    text, never as markup: every such string goes through esc() on its way into the page, and numbers through num(). */
@@ -81,13 +96,14 @@ const SPRP = new Map(); // posed sprites (minis 2.4.0), by type|pose: { sp, whit
 // Minis to turn round on a left-to-right board, so the two sides face each other: heroes sculpted facing left, and
 // monsters sculpted facing right. '__bear' is a druid in wild shape, who fights as a hero. Filled by buildSprites().
 const SPRL = new Set();
-const turned = sp => L.horiz && SPRL.has(sp.form === 'bear' ? '__bear' : sp.type);
+const turned = sp => L.horiz && SPRL.has(spriteKey(sp));
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const clock = () => (S ? S.time + acc : 0);
 
 function resetView() {
+  lookTurn = {}; // each battle starts the turns afresh
   V = { sprites: new Map(), fx: [], pops: [], coins: [], impacts: [], scorch: [], tavern: [], bad: [],
     shake: null, fireballAt: {}, bounty: {}, hitAt: {}, swing: {}, seen: new Set(), pawTurn: 0, now: 0, feats: freshFeats(), recorded: false, result: null };
 }
@@ -133,8 +149,9 @@ function warmSprites() {
   const types = new Set(HERO_ORDER);
   const waves = JSON.stringify(HTL.battle(S).waves || []), re = /([A-Za-z]+):/g; let m;
   while ((m = re.exec(waves))) if (PACK.monsters[m[1]]) types.add(m[1]);
-  for (const t of types) if (PACK.heroes[t] || PACK.monsters[t]) { spr(t); sprW(t); }
-  lightPoses([...types].filter(t => PACK.heroes[t] || PACK.monsters[t]));
+  const keys = [...types].filter(t => PACK.heroes[t] || PACK.monsters[t]).flatMap(t => (canLook(t) ? [t + '~m', t + '~f'] : [t])); // both looks of a hero
+  for (const k of keys) { spr(k); sprW(k); }
+  lightPoses(keys);
 }
 function gpos(lane, sq) {
   const c = L.cell;

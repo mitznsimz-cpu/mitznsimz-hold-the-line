@@ -366,7 +366,7 @@ function buildSprites() {
   TableMinis.clearCache(); SPRS.clear(); SPRP.clear(); SPRL.clear(); toLight.length = 0; lightGen++;
   for (const k in SPR) delete SPR[k];
   for (const k in SPRW) delete SPRW[k];
-  for (const t of Object.keys(PACK.heroes)) if (facesLeft(t)) SPRL.add(t);
+  for (const t of Object.keys(PACK.heroes)) for (const k of [t, t + '~m', t + '~f']) if (facesLeft(k)) SPRL.add(k);
   for (const t of Object.keys(PACK.monsters)) if (!facesLeft(t)) SPRL.add(t);
   if (facesLeft('caveBear')) SPRL.add('__bear');
   SPRU = L.cell * L.dpr;
@@ -429,7 +429,7 @@ function spriteState(sp, now) {
 /* ---------- poses (minis 2.4.0): a mini takes a stance while it acts, and leans back when it is hit or falls ---------- */
 const POSE_OF = { strike: ['strike'], recoil: ['strike'], cast: ['cast', 'breath'], knock: ['hurt'], shake: ['hurt'], dodge: ['guard'] };
 const DYING = new Set(['topple', 'crumble', 'drift', 'melt', 'swat', 'pickup', 'fade']);
-const spriteKey = sp => (sp.form === 'bear' ? '__bear' : sp.type);
+const spriteKey = sp => (sp.form === 'bear' ? '__bear' : sp.skin || sp.type); // a hero on the board stands in its own look (skinFor)
 /* Lighting a mini takes a few milliseconds, so the poses are lit in the background, one every little while, starting
    with the battle's heroes and monsters as the board is laid out: the prep rounds leave plenty of time. A pose needed
    before then is drawn unlit for that moment, and swapped for the lit one when it's ready. */

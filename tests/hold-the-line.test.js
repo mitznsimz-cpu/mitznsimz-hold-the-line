@@ -922,14 +922,14 @@ test('the belt: Simz throws at the piles, and the campaign sells, carries and us
   assert.ok(!c.belt.acid && c.belt.net === C.BELT_MAX - 2, 'what was thrown is gone');
   assert.strictEqual(JSON.stringify(C.clean(JSON.parse(JSON.stringify(c))).belt), JSON.stringify(c.belt));
 });
-test('looks: each hero stands as his figure or hers, the save keeps it, and a bad value is dropped', () => {
+test('looks: each hero stands as his figure, hers or both in turn, the save keeps it, and a bad value is dropped', () => {
   const C = sandbox.HTL_CAMPAIGN, c = C.fresh();
-  assert.strictEqual(JSON.stringify(c.looks), '{}', 'him by default');
-  assert.ok(C.setLook(c, 'ranger', 'f') && C.setLook(c, 'fighter', 'f')); assert.ok(!C.setLook(c, 'owlbear', 'f'));
-  C.setLook(c, 'fighter', 'm');
-  assert.strictEqual(JSON.stringify(c.looks), JSON.stringify({ ranger: 'f' }));
-  const back = C.clean(Object.assign(JSON.parse(JSON.stringify(c)), { looks: { ranger: 'f', bard: 'x', goblin: 'f', wizard: 'f' } }));
-  assert.strictEqual(JSON.stringify(back.looks), JSON.stringify({ ranger: 'f', wizard: 'f' }));
+  assert.strictEqual(JSON.stringify(c.looks), '{}', 'both by default');
+  assert.ok(C.setLook(c, 'ranger', 'f') && C.setLook(c, 'fighter', 'f') && C.setLook(c, 'bard', 'm')); assert.ok(!C.setLook(c, 'owlbear', 'f'));
+  C.setLook(c, 'fighter', 'b');
+  assert.strictEqual(JSON.stringify(c.looks), JSON.stringify({ ranger: 'f', bard: 'm' }), 'anything but him or her is both');
+  const back = C.clean(Object.assign(JSON.parse(JSON.stringify(c)), { looks: { ranger: 'f', bard: 'x', goblin: 'f', wizard: 'f', cleric: 'm' } }));
+  assert.strictEqual(JSON.stringify(back.looks), JSON.stringify({ ranger: 'f', wizard: 'f', cleric: 'm' }));
   assert.strictEqual(JSON.stringify(C.clean({}).looks), '{}', 'an old save without looks still loads');
 });
 // ---------- Phase 7: the rest of the house ----------
