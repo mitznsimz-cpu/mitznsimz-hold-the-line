@@ -488,9 +488,10 @@ var HTL = (function (P) {
       s.phase = 'won'; emit(s, { type: 'victory', battle: battle(s).id });
     }
   }
-  /* In the modes a wave cannot last for ever. Long after the last monster came up the steps, the one nearest the tavern
-     loses interest in the heroes and walks in, a round at a time, so a stand-off always ends (and costs a life).
-     The campaign's battles keep their own rules, so their old replays still play out exactly. */
+  /* A wave cannot last for ever. Long after the last monster came up the steps, the one nearest the tavern loses
+     interest in the heroes and walks in, a round at a time, so a stand-off always ends (and costs a life): an invisible
+     imp gnawing at a barricade nobody can see past, say. Until v1.10.5 only the modes, the bent cellars and the house had
+     this, so the first battles' old replays played out exactly; that rule was retired in v1.9.6. */
   const PATIENCE = 50;
   function restless(s) {
     let u = null;
@@ -675,7 +676,7 @@ var HTL = (function (P) {
       }
       const u = addUnit(s, 'monster', p.type, at.lane, at.sq);
       if (at !== door) u.dormant = s.round + 2;
-      if (battle(s).mode || mapOf(s).turns || battle(s).stage === 2) s.arrived = s.round; // the stand-off rule: the modes, the new shapes of cellar, and the house
+      s.arrived = s.round; // the stand-off rule (restless), in every battle since v1.10.5
       if (p.hp) u.hp = u.maxHp = Math.max(1, Math.round(u.maxHp * p.hp));
       if (p.carry) Object.assign(u, p.carry); // back up from under the lawn, as hurt as it went down
       u.actedRound = s.round; // dropped onto the mat this round, acts from next round
@@ -1204,9 +1205,13 @@ var HTL = (function (P) {
     if (statusStart(s, u)) return;
     for (const hook of BEFORE_ACT) if (hook(s, u)) return;
 
+    // Two attacks at most: one for close up (melee) and one to shoot or throw (ranged). An archer's own attack is its bow
+    // and its second a blade; a brawler's own is its weapon in hand and its second javelins or a sling.
+    const { melee, shot } = armsOf(st, DIFFICULTY[s.difficulty].noThrow); // on Easy, nothing is thrown
     // a giant frog's tongue goes past the first hero to the one behind it
     const lash = tr.lash ? s.units.find(h => h.alive && h.kind === 'hero' && !h.inside && h.lane === u.lane && h.sq === u.sq - 2 && clearRow(s, u.lane, h.sq, u.sq)) : null;
-    const target = lash || heroInReach(s, u, atk.range);
+    let target = lash || (melee ? heroInReach(s, u, melee.range) : null), use = lash ? atk : melee;
+    if (!target && shot === atk) { target = heroInReach(s, u, shot.range); use = shot; } // an archer stands and shoots
     if (target) {
       if ((tr.flying || tr.burrow) && !u.hopped) { // flyers leap the first hero in the way; burrowers go under it
         const nx = stepOf(s, u);
@@ -1222,8 +1227,8 @@ var HTL = (function (P) {
           }
         }
       }
-      const times = tr.multi || 1;
-      for (let i = 0; i < times && target.alive && u.alive; i++) attack(s, u, target, atk);
+      const times = use === shot ? 1 : tr.multi || 1;
+      for (let i = 0; i < times && target.alive && u.alive; i++) attack(s, u, target, use);
       return;
     }
     if (u.netNow) return; // held in a net: it can strike, but not move
@@ -1242,8 +1247,19 @@ var HTL = (function (P) {
       const from = u.sq, fromLane = u.lane; u.sq = nx.sq; u.lane = nx.lane;
       emit(s, { type: 'move', id: u.id, from, to: u.sq, step: steps, lane: u.lane, fromLane });
       if (!tr.flying && s.traps.length) { const tp = trapAt(s, u.lane, u.sq); if (tp) { spring(s, u, tp); if (!u.alive) return; } }
-      if (heroInReach(s, u, atk.range)) break;
+      if ((melee && heroInReach(s, u, melee.range)) || (shot === atk && heroInReach(s, u, shot.range))) break; // a thrower keeps coming
     }
+    // then, as in 5e, the turn's attack after the move: an archer that has stepped into range shoots, and a thrower that
+    // isn't yet close enough to strike throws (one shot, whatever its multiattack)
+    if (shot && u.alive && !(melee && heroInReach(s, u, melee.range)) && !(shot.ammo && (u.thrown || 0) >= shot.ammo)) {
+      const t = heroInReach(s, u, shot.range);
+      if (t) { if (shot.ammo) u.thrown = (u.thrown || 0) + 1; attack(s, u, t, shot); }
+    }
+  }
+  // a monster's close-up attack and its shot, from its own attack and its second (alt), either of which may be missing
+  function armsOf(st, noThrow) {
+    const a = st.attack, b = st.alt && !(noThrow && st.alt.kind === 'ranged') ? st.alt : null;
+    return { melee: a.kind !== 'ranged' ? a : b && b.kind !== 'ranged' ? b : null, shot: a.kind === 'ranged' ? a : b && b.kind === 'ranged' ? b : null };
   }
 
   function leak(s, u) {
@@ -1649,6 +1665,7 @@ var HTL = (function (P) {
     const say = k => { const tx = TRAITS[k].text, v = t[k]; if (v && tx) bits.push(typeof tx === 'function' ? tx(v, type) : tx); };
     say('boss'); say('undead');
     if (a.range > 1) bits.push((a.kind === 'ranged' ? 'Attacks from ' : 'Reaches ') + a.range + ' squares away');
+    if (st.alt) bits.push(st.alt.kind === 'ranged' ? st.alt.name + ' from ' + st.alt.range + ' squares as it comes on' + (st.alt.ammo ? (st.alt.ammo === 1 ? ', once' : st.alt.ammo === 2 ? ', twice' : ', ' + st.alt.ammo + ' times') : '') : st.alt.name + ' up close');
     say('flying');
     if (st.speed >= 1.5) bits.push('Fast: can move two squares a turn');
     for (const k of Object.keys(TRAITS)) if (k !== 'boss' && k !== 'undead' && k !== 'flying') say(k);

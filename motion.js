@@ -1,4 +1,4 @@
-/* Mitz & Simz motion and effects v1.1.0: how the minis move and what flies between them.
+/* Mitz & Simz motion and effects v1.2.0: how the minis move and what flies between them.
    Shared by Hold the Line and Dungeon Delve. Owned by Hold the Line; the Delve maps its rank slots onto the same calls.
    No DOM. A game creates one with a host that says where things are on its screen:
      const fx = MitzMotion.create({
@@ -16,7 +16,7 @@
    (spirits rise), crumble (constructs shake apart), melt (oozes slump) and swat (knocked off the table along vx, vy).
    fx.evaluate(sprite, now) gives where and how to draw it this frame. fx.hold(sprite, at, dur) is hit-stop: every anim
    that began before `at` stands still for `dur`, so a blow can freeze attacker and target for a beat.
-   Effects pushed to view.fx: arrow, bolt, shadow, fireball, boom, smash, slash, radiant, whirl, sigil, beam, sparkle, notes;
+   Effects pushed to view.fx: arrow, javelin, stone, bolt, shadow, fireball, boom, smash, slash, radiant, whirl, sigil, beam, sparkle, notes;
    since 1.1: tumble (a d20 rolled across the mat: from, to, face, side), bits (particles off a struck mini by material:
    lane, sq, ht, mat, ang, seed; MitzMotion.MATERIALS lists them and how long each lasts) and paw (a cat's paw reaching
    in from the edge along ex, ey to lane, sq, then dragging back: fur, rim).
@@ -24,7 +24,7 @@
    Impacts pushed to view.impacts ({ at, fn }) run in time order: effects land on the beat of the hit. */
 var MitzMotion = (function () {
   'use strict';
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -130,6 +130,20 @@ var MitzMotion = (function () {
         ctx.fillStyle = '#9c9a94'; ctx.beginPath(); ctx.moveTo(c * 0.06, 0); ctx.lineTo(-c * 0.01, -c * 0.03); ctx.lineTo(-c * 0.01, c * 0.03); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#c9353e'; ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(-len - c * 0.05, -c * 0.035); ctx.lineTo(-len + c * 0.07, 0); ctx.lineTo(-len - c * 0.05, c * 0.035); ctx.closePath(); ctx.fill();
         ctx.restore();
+      }); },
+      javelin(f, p) { projectile(f, p, 0.3, (x, y, ang) => { // a throwing spear: a longer shaft on a higher arc than an arrow
+        const c = L.cell, len = c * 0.5;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+        ctx.strokeStyle = '#a88a62'; ctx.lineWidth = Math.max(1.8, c * 0.032); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-len, 0); ctx.lineTo(0, 0); ctx.stroke();
+        ctx.fillStyle = '#8f8d87'; ctx.beginPath(); ctx.moveTo(c * 0.09, 0); ctx.lineTo(-c * 0.02, -c * 0.035); ctx.lineTo(-c * 0.02, c * 0.035); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }); },
+      stone(f, p) { projectile(f, p, 0.24, (x, y) => { // a sling stone, a hurled pot or rock: a dark lump on a lobbed arc
+        const c = L.cell, r = c * (f.big ? 0.11 : 0.065);
+        ctx.fillStyle = '#7a756c'; ctx.strokeStyle = 'rgba(25,22,20,.85)'; ctx.lineWidth = Math.max(1, c * 0.018);
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.4, 0, Math.PI * 2); ctx.fill();
       }); },
       bolt(f, p) { projectile(f, p, 0.1, (x, y) => orb(x, y, L.cell * 0.09, 1)); trail(f, p, 0.1, 0.09); },
       shadow(f, p) { projectile(f, p, 0.12, (x, y) => orb(x, y, L.cell * 0.1, 1, true)); trail(f, p, 0.12, 0.1, true); },

@@ -12,6 +12,13 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 ## Log
 
 ### 2026-12-18 — Claude (Hold the Line)
+- **Monsters shoot and throw as they come on,** on `claude/ranged-monsters`, at Pete's request. `monsterAct` in `sim.js`: an archer steps into range and shoots in the same turn; a monster with a thrown second attack keeps coming and throws when no hero is close enough to strike, `ammo` times, then closes; an archer draws a blade on a hero right in front of it. Easy throws nothing (`noThrow` in the difficulty).
+- **The pack (`pack-core.js`):** an optional `alt` attack per monster, of the other kind, with `ammo` for thrown ones. Javelins, a sling, hand axe, hurled pot or stone and a wight's longbow on 11 monsters; blades on the goblin, skeleton and brigand archers and the medusa. Archers' bows reach 6 squares (was 4); the goblin shaman and shade wisp 4 (was 3). Hobgoblins kept melee only: they're the shield wall.
+- **`motion.js` 1.2.0:** two new shots, `javelin` and `stone`. Nothing else changed; the Delve can copy it as is.
+- **The stand-off rule now covers every battle,** not just the modes, bent cellars and house: the new attacks exposed stalls in old cellars (an invisible imp at a barricade nobody could see past).
+- Balance 100/100/96/76% (was 96/83 on Hard and Deadly). Simz's party choices deliberately don't count thrown attacks: counting them swapped Fighters for Monks and cost a lot. Replays re-recorded.
+
+### 2026-12-18 — Claude (Hold the Line)
 - **Monsters can't be hit until they've landed,** on `claude/arrival-round`, at Pete's request: he saw monsters shot and killed before they were visible. A monster that comes through a door (or a hatch) can't be targeted for 0.5 s of game time, the length of the view's drop-in. It's one check in `seen()` in `sim.js` (`ARRIVE`, `u.cameAt`). Pete chose this over a whole round, which would have needed a rebalance.
 - Replays re-recorded. Three puzzles (Holy Ground, Little and Often, Lights, Please) had tight recorded solutions that no longer won; each was re-solved with a placement in the puzzle's spirit (`modes.js`). Balance 100/100/96/83% (was 98/85 on Hard and Deadly).
 
