@@ -120,7 +120,7 @@ var HTL_CAMPAIGN = (function (HTL) {
   function fresh() {
     return { v: VERSION, takings: 0, earned: 0, wins: {}, upgrades: { door: 0, till: 0, kitchen: 0, training: 0 }, trophies: {}, items: [], equip: {},
       seen: { monsters: {}, heroes: {} }, totals: { battles: 0, wins: 0, kills: 0, crits: 0 },
-      modes: { endless: 0, daily: {}, rush: 0, puzzles: {}, reverse: {} }, belt: {}, looks: {} }; // looks: hero → 'f' for her figure (him by default) // belt: throwables on the shelf, kind → how many // reverse: battle id → true once the tavern fell to you // endless: most waves held; daily: date → { score, won }; rush: most lives kept in a win
+      modes: { endless: 0, daily: {}, rush: 0, puzzles: {}, reverse: {} }, belt: {}, looks: {} }; // looks: hero → 'f' her figure, 'm' his; neither: both, taking turns on the board // belt: throwables on the shelf, kind → how many // reverse: battle id → true once the tavern fell to you // endless: most waves held; daily: date → { score, won }; rush: most lives kept in a win
   }
   // anything missing or malformed in a stored save comes back as a fresh value, so an old or hand-edited save still loads
   function clean(raw) {
@@ -151,11 +151,11 @@ var HTL_CAMPAIGN = (function (HTL) {
     for (let i = 1; i <= PUZZLE_COUNT; i++) if (md.puzzles && md.puzzles[i]) c.modes.puzzles[i] = true;
     for (const id of IDS) if (md.reverse && md.reverse[id]) c.modes.reverse[id] = true;
     for (const k in (HTL.THROWS || {})) { const n = num(raw.belt && raw.belt[k], 0, BELT_MAX); if (n) c.belt[k] = n; }
-    for (const t in HTL.HEROES) if (raw.looks && raw.looks[t] === 'f') c.looks[t] = 'f';
+    for (const t in HTL.HEROES) if (raw.looks && (raw.looks[t] === 'f' || raw.looks[t] === 'm')) c.looks[t] = raw.looks[t];
     return c;
   }
   // which figure stands for a kind of hero: hers or his. Only the look changes; the rules don't.
-  function setLook(c, type, look) { if (!own(HTL.HEROES, type)) return false; if (look === 'f') c.looks[type] = 'f'; else delete c.looks[type]; return true; }
+  function setLook(c, type, look) { if (!own(HTL.HEROES, type)) return false; if (look === 'f' || look === 'm') c.looks[type] = look; else delete c.looks[type]; return true; } // anything else: both
   /* Upgrading old saves: a chain of steps, keyed on the save's version number. STEPS[n] turns a version-n save into a
      version n+1 save, so a save from any earlier version walks up the chain one step at a time, and clean() then tidies
      the result. When the shape of the save changes: raise VERSION, add STEPS[old VERSION], and add a saved example of

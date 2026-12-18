@@ -12,7 +12,7 @@ const SHOWN_FROM_STATE = {
 function onEvent(ev) {
   trackFeats(ev);
   switch (ev.type) {
-    case 'place': addSprite(ev, 'drop').level = ev.level || 1; V.impacts.push({ at: ev.t + 0.3, fn: () => sfx('clack') }); break;
+    case 'place': { const sp = addSprite(ev, 'drop'); sp.level = ev.level || 1; if (ev.kind === 'hero') sp.skin = skinFor(ev.unitType); V.impacts.push({ at: ev.t + 0.3, fn: () => sfx('clack') }); break; }
     case 'spawn': onSpawn(ev); break;
     case 'move': {
       const sp = V.sprites.get(ev.id); if (!sp) break;

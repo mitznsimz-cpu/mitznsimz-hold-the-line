@@ -445,9 +445,10 @@ function showParty(battleId, from) {
     $('diffLine').textContent = !choose ? 'Played on Medium, with the tavern’s help.' : HTL.DIFFICULTY[diff].line + (b.mode === 'cellar' ? (diff === 'medium' ? ' Win on Medium and you can share it.' : diff === 'deadly' ? ' Win on Deadly where Simz can’t, for a trophy.' : '') : '');
     if ($('tavernLine')) $('tavernLine').classList.toggle('deadly', diff === 'deadly');
     o.querySelectorAll('.regular').forEach(x => x.setAttribute('aria-pressed', pick.indexOf(x.dataset.t) >= 0 ? 'true' : 'false'));
-    o.querySelectorAll('.look').forEach(x => { const t = x.dataset.look, her = LOOKS[t] === 'f', n = PACK.heroes[t].name;
-      x.textContent = her ? 'Her' : 'Him'; x.title = her ? 'Swap to his figure' : 'Swap to her figure';
-      x.setAttribute('aria-label', n + ': ' + (her ? 'her' : 'his') + ' figure. Swap to ' + (her ? 'his' : 'hers')); });
+    o.querySelectorAll('.look').forEach(x => { const t = x.dataset.look, lk = LOOKS[t] || 'b', n = PACK.heroes[t].name;
+      const NOW = { b: ['Both', 'his figure and hers, taking turns', 'his only'], m: ['Him', 'his figure', 'hers only'], f: ['Her', 'her figure', 'both, taking turns'] }[lk];
+      x.textContent = NOW[0]; x.title = 'Change to ' + NOW[2];
+      x.setAttribute('aria-label', n + ': ' + NOW[1] + '. Change to ' + NOW[2]); });
     $('partyCount').textContent = pick.length + ' of ' + sug.size;
     $('btnGo').disabled = !pick.length;
   };
@@ -460,7 +461,7 @@ function showParty(battleId, from) {
     sync();
   }));
   o.querySelectorAll('.look').forEach(x => x.addEventListener('click', () => {
-    const t = x.dataset.look; CAMP.setLook(camp, t, LOOKS[t] === 'f' ? 'm' : 'f'); saveCamp();
+    const t = x.dataset.look; CAMP.setLook(camp, t, { m: 'f', f: 'b' }[LOOKS[t]] || 'm'); saveCamp(); // both → him → her → both
     miniInto(x.parentNode.querySelector('canvas'), t, 40); sync();
   }));
   $('btnCats').addEventListener('click', () => { pick = sug.pick.slice(); sync(); });

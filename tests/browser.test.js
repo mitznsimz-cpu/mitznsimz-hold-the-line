@@ -674,11 +674,24 @@ test('on a wide board the two sides face each other', async () => {
   const page = await open({ w: 1440, h: 900, campaign: true });
   await battle(page, 'cellar', 'vaults', { auto: false });
   const wrong = await page.evaluate(() => { const f = window.HTL_VIEW.faces, P = window.HTL;
-    return Object.keys(P.MONSTERS).filter(t => f(t) !== 'left').concat(Object.keys(P.HEROES).filter(t => f(t) !== 'right'), f('druid', 'bear') !== 'right' ? ['druid as a bear'] : []); });
+    return Object.keys(P.MONSTERS).filter(t => f(t) !== 'left').concat(Object.keys(P.HEROES).filter(t => f(t) !== 'right' || f(t, null, 'm') !== 'right' || f(t, null, 'f') !== 'right'), f('druid', 'bear') !== 'right' ? ['druid as a bear'] : []); });
   assert(!wrong.length, 'facing the wrong way: ' + wrong.join(', '));
   await page.ctx.close();
 });
 
+test('heroes take turns as him and her on the board, unless the common room fixes one', async () => {
+  const page = await open({ w: 1440, h: 900, campaign: true });
+  await battle(page, 'cellar', 'vaults', { auto: false });
+  const placeFour = type => page.evaluate(t => { S.gold = 9999; for (let l = 0; l < 4; l++) HTL.place(S, t, l, t === 'ranger' ? 0 : 1); }, type);
+  await placeFour('fighter'); await page.waitForTimeout(400);
+  const mixed = (await page.evaluate(() => HTL_VIEW.skins())).filter(k => k.startsWith('fighter'));
+  assert(mixed.length === 4 && mixed.every((k, i) => i === 0 || k !== mixed[i - 1]) && /~[mf]$/.test(mixed[0]), 'four fighters, taking turns: ' + mixed);
+  await page.evaluate(() => { LOOKS.ranger = 'f'; }); await placeFour('ranger'); await page.waitForTimeout(400);
+  const hers = (await page.evaluate(() => HTL_VIEW.skins())).filter(k => k.startsWith('ranger'));
+  assert(hers.length === 4 && hers.every(k => k === 'ranger~f'), 'fixed to her: ' + hers);
+  assert(!page.errors.length, page.errors.join('\n'));
+  await page.ctx.close();
+});
 test('the board image has rounded corners and is fully opaque inside them', async () => {
   const page = await open({ w: 1280, h: 800, campaign: true });
   await battle(page, 'cellar', 'vaults', { auto: false });
