@@ -2223,12 +2223,12 @@ test('storage: the move to htl_ keys keeps every value of a browser as 1.10.3 le
 test('storage: the offline worker clears only its own old caches, and looks only in its own', () => {
   const sw = read('sw.js'), deleted = [], handlers = {};
   const now = v => ({ then: f => now(f ? f(v) : v) }); // answers at once, so the test needn't wait
-  const fake = { keys: () => now(['htl_offline-2', 'hold-the-line-2', 'hold-the-line-1', 'htl_offline-3', 'enc-tracker-v7', 'delve-cache-v4', 'workbox-precache']),
+  const fake = { keys: () => now(['htl_offline-2', 'hold-the-line-2', 'hold-the-line-1', 'htl_offline-3', 'htl_offline-4', 'enc-tracker-v7', 'delve-cache-v4', 'workbox-precache']),
     delete: k => { deleted.push(k); return now(true); } };
   const ctx = { self: { addEventListener: (t, f) => { handlers[t] = f; }, skipWaiting: () => {}, clients: { claim: () => {} }, location: { origin: 'https://x' } }, caches: fake, Request: function () {}, URL, fetch: async () => { throw new Error('offline'); }, Promise: { all: a => now(a) }, Response: { error: () => 'error' } };
   vm.createContext(ctx); vm.runInContext(sw, ctx);
   handlers.activate({ waitUntil: () => {} });
-  assert.deepStrictEqual(deleted.sort(), ['hold-the-line-1', 'hold-the-line-2', 'htl_offline-2'], 'it deleted ' + deleted.join(', '));
+  assert.deepStrictEqual(deleted.sort(), ['hold-the-line-1', 'hold-the-line-2', 'htl_offline-2', 'htl_offline-3'], 'it deleted ' + deleted.join(', '));
   assert.ok(/caches\.open\(CACHE\)\.then\(c => c\.match\(/.test(sw) && !/\bcaches\.match\(/.test(sw), 'offline, it looks only in its own cache');
 });
 test('security: the page carries a strict policy, has no script of its own and no handlers in markup, and the code builds none', () => {

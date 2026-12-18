@@ -7,7 +7,7 @@
    Every Mitz & Simz app on mitznsimz-cpu.github.io shares one set of caches, so this worker's caches are named with the
    game's prefix (htl_), it looks only in its own, and when it updates it clears only its own old ones: never another app's. */
 'use strict';
-const CACHE = 'htl_offline-3';
+const CACHE = 'htl_offline-4';
 const MINE = k => k.indexOf('htl_') === 0 || /^hold-the-line-\d+$/.test(k); // this game's caches, now and before 1.10.4
 // every file the page loads (the tests check this against index.html)
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-32.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
