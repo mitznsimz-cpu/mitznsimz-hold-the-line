@@ -11,6 +11,9 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 
 ## Log
 
+### 2026-12-18 — Claude (collaboration)
+- **Released as v1.11.0,** at Pete's request: version numbers only. The notes are in the pull request.
+
 ### 2026-12-18 — Claude (Hold the Line)
 - **Monsters can't be hit until they've landed,** on `claude/arrival-round`, at Pete's request: he saw monsters shot and killed before they were visible. A monster that comes through a door (or a hatch) can't be targeted for 0.5 s of game time, the length of the view's drop-in. It's one check in `seen()` in `sim.js` (`ARRIVE`, `u.cameAt`). Pete chose this over a whole round, which would have needed a rebalance.
 - Replays re-recorded. Three puzzles (Holy Ground, Little and Often, Lights, Please) had tight recorded solutions that no longer won; each was re-solved with a placement in the puzzle's spirit (`modes.js`). Balance 100/100/96/83% (was 98/85 on Hard and Deadly).
