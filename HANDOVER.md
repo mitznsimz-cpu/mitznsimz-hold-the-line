@@ -11,6 +11,10 @@ Files an agent is in the middle of changing. Add yours when you start; remove th
 
 ## Log
 
+### 2026-12-18 — Claude (Hold the Line)
+- **Monsters can't be hit until they've landed,** on `claude/arrival-round`, at Pete's request: he saw monsters shot and killed before they were visible. A monster that comes through a door (or a hatch) can't be targeted for 0.5 s of game time, the length of the view's drop-in. It's one check in `seen()` in `sim.js` (`ARRIVE`, `u.cameAt`). Pete chose this over a whole round, which would have needed a rebalance.
+- Replays re-recorded. Three puzzles (Holy Ground, Little and Often, Lights, Please) had tight recorded solutions that no longer won; each was re-solved with a placement in the puzzle's spirit (`modes.js`). Balance 100/100/96/83% (was 98/85 on Hard and Deadly).
+
 ### 2026-12-17 — Claude (collaboration)
 - **Mitz and Simz are in the cats' corner,** on `claude/cats-corner`. OpenAI drew them, Claude added the firelight, and Pete approved them. It's the new `view/cats.js`; `paintCats()` in `view/tavern.js` puts it up, showing whichever cat `CAMP.duty()` says is on watch. If it's missing or fails, the screen has words only.
 - They're the same two cats as in the Delve's `msdd_scenes.js`: both black, Mitz with a red collar and gold tag, Simz with a gold collar and red tag. Keep them alike. Rules and saves are unchanged.

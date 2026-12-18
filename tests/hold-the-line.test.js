@@ -803,6 +803,18 @@ test('hobgoblin shield wall: arrows at monsters behind it have disadvantage, spe
   const w = put(s, 'hero', 'wizard', 2, 0); s.forced = [18, 4]; HTL._attack(s, w, g, HTL.HEROES.wizard.attack);
   assert.ok(!events(s, 'attack')[1].walled);
 });
+test('a monster just through a door can’t be hit until it has landed, so nobody is shot before they’re seen', () => {
+  const s = bare(), door = HTL.mapOf(s).doors[2], r = tough(put(s, 'hero', 'ranger', door.lane, 1));
+  s.pending.push({ round: s.round + 1, type: 'goblin', door: 2, pool: [2] });
+  let g = 0; while (!events(s, 'spawn').length && g++ < 1000) HTL.step(s, TICK);
+  const gob = tough(s.units.find(u => u.alive && u.type === 'goblin')), t0 = events(s, 'spawn')[0].t;
+  assert.ok(gob.lane === door.lane && gob.sq === door.sq, 'it stands in the doorway');
+  assert.strictEqual(HTL.nearestAhead(s, door.lane, 1), null, 'nobody can pick it out as it comes in');
+  g = 0; while (s.now < t0 + 0.5 && g++ < 1000) HTL.step(s, TICK);
+  assert.ok(!events(s, 'attack').some(e => e.to === gob.id && e.t < t0 + 0.5), 'nothing is aimed at it while it drops in');
+  assert.strictEqual(HTL.nearestAhead(s, door.lane, 1), gob, 'once it has landed it is fair game');
+  stepRounds(s, 2); assert.ok(events(s, 'attack').some(e => e.from === r.id && e.to === gob.id), 'and the Ranger shoots');
+});
 test('imp: invisible unless a light is near, or a hero is right next to it', () => {
   const s = bare(); const i = tough(put(s, 'monster', 'imp', 2, 6));
   assert.strictEqual(HTL.nearestAhead(s, 2, 1), null);
