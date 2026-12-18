@@ -3,6 +3,7 @@
 var HTL = (function (P) {
   'use strict';
   const ROUND = 2.0;                         // real seconds per combat round
+  const ARRIVE = 0.5;                        // a monster just through a door can't be targeted until it has landed: the view's drop-in takes 0.52 s
   const PREP_ROUNDS = 4, REST_ROUNDS = 4;
   const HEROES = P.heroes, PATHS = P.paths, DIFFICULTY = P.difficulty, MONSTERS = P.monsters, BATTLES = P.battles, MAPS = P.maps;
   // magic items: '*' means any hero can carry it
@@ -289,6 +290,7 @@ var HTL = (function (P) {
   function lightOf(h) { const st = HEROES[h.type]; return st && st.light ? st.light + (h.path === 'lanternbearer' ? 2 : 0) : (st && !st.inert && !h.petrified ? 1 : 0); }
   function seen(s, m) {
     if (m.dormant) return false; // a mimic passing for a treasure chest
+    if (m.cameAt != null && s.now < m.cameAt + ARRIVE) return false; // just through a door: seen landing before anyone can take aim at it
     if (!traits(m).invisible) return true;
     if (cellAt(s, m.lane, m.sq) === '+') return true;
     for (const h of s.units) if (h.alive && h.kind === 'hero' && !h.inside && lightOf(h) && within(h, m, lightOf(h))) return true;
@@ -677,6 +679,7 @@ var HTL = (function (P) {
       if (p.hp) u.hp = u.maxHp = Math.max(1, Math.round(u.maxHp * p.hp));
       if (p.carry) Object.assign(u, p.carry); // back up from under the lawn, as hurt as it went down
       u.actedRound = s.round; // dropped onto the mat this round, acts from next round
+      if (!u.dormant) u.cameAt = s.now; // and can't be picked out for a shot or a blow until it has landed (seen())
       emit(s, { type: 'spawn', id: u.id, kind: 'monster', unitType: u.type, lane: u.lane, sq: u.sq, hp: u.hp, maxHp: u.maxHp, how: p.carry ? 'surface' : u.dormant ? 'disguised' : 'arrive' });
     }
     s.pending = keep;
