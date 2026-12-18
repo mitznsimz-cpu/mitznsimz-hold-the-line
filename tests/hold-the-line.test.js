@@ -190,9 +190,9 @@ test('a short rest heals heroes half their missing hit points and clears paralys
 
 // ---------- monster behaviours ----------
 test('ranged monsters stop and shoot the nearest hero in reach', () => {
-  const s = bare(); const f = tough(put(s, 'hero', 'fighter', 2, 4)); const a = tough(put(s, 'monster', 'goblinArcher', 2, 9));
+  const s = bare(); const f = tough(put(s, 'hero', 'fighter', 2, 2)); const a = tough(put(s, 'monster', 'goblinArcher', 2, 9));
   stepRounds(s, 6);
-  assert.strictEqual(a.sq, 8, 'should walk until the Fighter is 4 squares away, then stop');
+  assert.strictEqual(a.sq, 8, 'should walk until the Fighter is 6 squares away, then stop');
   const shots = events(s, 'attack').filter(e => e.from === a.id);
   assert.ok(shots.length >= 3 && shots.every(e => e.to === f.id && e.kind === 'ranged'));
 });
@@ -638,7 +638,7 @@ test('Houndmaster: a hound holds the square in front, and another comes after it
   assert.ok(s.units.some(u => u.alive && u.type === 'hound' && u.owner === r.id), 'a new hound came');
 });
 test('Evoker: a Fireball every second turn', () => {
-  const s = bare(); const w = lvl(s, put(s, 'hero', 'wizard', 2, 2), 'evoker');
+  const s = bare(); const w = tough(lvl(s, put(s, 'hero', 'wizard', 2, 2), 'evoker')); // tough: the ogres throw javelins at it
   for (let q = 5; q <= 8; q++) tough(put(s, 'monster', 'ogre', 2, q)).speed = 0;
   stepRounds(s, 7);
   assert.ok(events(s, 'fireball').filter(e => e.from === w.id).length >= 3);
@@ -814,6 +814,29 @@ test('a monster just through a door can’t be hit until it has landed, so nobod
   assert.ok(!events(s, 'attack').some(e => e.to === gob.id && e.t < t0 + 0.5), 'nothing is aimed at it while it drops in');
   assert.strictEqual(HTL.nearestAhead(s, door.lane, 1), gob, 'once it has landed it is fair game');
   stepRounds(s, 2); assert.ok(events(s, 'attack').some(e => e.from === r.id && e.to === gob.id), 'and the Ranger shoots');
+});
+test('an archer steps into range and shoots in the same turn, and draws its blade on a hero right in front of it', () => {
+  const s = bare(), r = tough(put(s, 'hero', 'ranger', 2, 0)), a = tough(put(s, 'monster', 'goblinArcher', 2, 7));
+  r.stunned = 99; // keep the Ranger's arrows out of it
+  let g = 0; while (!events(s, 'move').some(e => e.id === a.id) && g++ < 2000) HTL.step(s, TICK);
+  const moved = events(s, 'move').find(e => e.id === a.id), shot = events(s, 'attack').find(e => e.from === a.id);
+  assert.ok(moved && shot && shot.name === 'Short bow' && Math.abs(shot.t - moved.t) < 1e-6, 'it walks into range and looses an arrow in one turn');
+  const t = bare(), f = tough(put(t, 'hero', 'fighter', 2, 4)), b = tough(put(t, 'monster', 'goblinArcher', 2, 5));
+  stepRounds(t, 2);
+  assert.ok(events(t, 'attack').some(e => e.from === b.id && e.to === f.id && e.name === 'Scimitar'), 'face to face, its scimitar');
+  assert.ok(!events(t, 'attack').some(e => e.from === b.id && e.name === 'Short bow'));
+});
+test('a thrower throws its javelin as it comes on, once, then closes to fight hand to hand', () => {
+  const s = bare(), f = tough(put(s, 'hero', 'fighter', 2, 2)), o = tough(put(s, 'monster', 'orc', 2, 7));
+  stepRounds(s, 14);
+  const mine = events(s, 'attack').filter(e => e.from === o.id);
+  assert.strictEqual(mine.filter(e => e.name === 'Javelin').length, 1, 'one javelin');
+  assert.ok(mine.some(e => e.name === 'Greataxe'), 'then the greataxe');
+  assert.ok(mine.findIndex(e => e.name === 'Javelin') < mine.findIndex(e => e.name === 'Greataxe'), 'in that order');
+  assert.match(HTL.describe('orc'), /Javelin from 3 squares as it comes on, once/);
+  const e = HTL.newGame(7, undefined, { difficulty: 'easy' }); e.nextWaveRound = 1e9;
+  tough(put(e, 'hero', 'fighter', 2, 2)); const eo = tough(put(e, 'monster', 'orc', 2, 7)); stepRounds(e, 14);
+  assert.ok(!events(e, 'attack').some(x => x.from === eo.id && x.name === 'Javelin'), 'on Easy nothing is thrown');
 });
 test('imp: invisible unless a light is near, or a hero is right next to it', () => {
   const s = bare(); const i = tough(put(s, 'monster', 'imp', 2, 6));
@@ -1440,7 +1463,7 @@ test('puzzles: free heroes from a bench, no gold, one life, and every puzzle has
   const f = s.units.find(u => u.type === 'fighter'); assert.strictEqual(HTL.recall(s, f.id), null);
   assert.strictEqual(s.free.fighter, 1, 'a recalled hero goes back on the bench'); assert.strictEqual(s.gold, 0);
 });
-test('a stand-off in the modes ends: long after the last arrival the nearest monster walks in; the campaign keeps its rules', () => {
+test('a stand-off ends: long after the last arrival the nearest monster walks in, in the modes and every battle', () => {
   const s = HTL.newGame(1, 'endless:5'); let g = 0;
   while (s.phase === 'running' && s.round < 12 && g++ < 9000) { HTL.step(s, 0.25); s.events.length = 0; }
   assert.ok(s.arrived > 0, 'the modes note when the last monster came up');
@@ -1453,7 +1476,7 @@ test('a stand-off in the modes ends: long after the last arrival the nearest mon
   assert.ok(rest, 'one has had enough'); assert.ok(s.events.some(e => e.type === 'leak' && e.id === rest.id), 'and walks into the tavern');
   const camp = HTL.newGame(1, 'warren'); g = 0;
   while (camp.phase === 'running' && camp.round < 12 && g++ < 9000) { HTL.step(camp, 0.25); camp.events.length = 0; }
-  assert.strictEqual(camp.arrived, undefined, 'a campaign battle never starts the clock');
+  assert.ok(camp.arrived > 0, 'the first cellar battle starts the clock too (since v1.10.5)');
   const noted = id => { const t = HTL.newGame(1, id); let k = 0; while (t.phase === 'running' && t.round < 12 && k++ < 9000) { HTL.step(t, 0.25); t.events.length = 0; } return t.arrived; };
   const turned = HTL.BATTLES.find(b => !b.mode && b.stage !== 2 && HTL.MAPS[b.map] && HTL.MAPS[b.map].turns), house = HTL.BATTLES.find(b => b.stage === 2);
   assert.ok(turned && noted(turned.id) != null, 'a cellar of the new shapes starts the clock: ' + (turned && turned.id));
@@ -1547,6 +1570,10 @@ test('every monster is written out with named fields, all of them present and th
     for (const k of NUM) assert.ok(typeof m[k] === 'number' && isFinite(m[k]), id + ' ' + k);
     assert.ok(m.attack && typeof m.attack.name === 'string' && ['melee', 'ranged'].includes(m.attack.kind) && typeof m.attack.fx === 'string', id + ' attack');
     for (const k of ATK) assert.ok(typeof m.attack[k] === 'number', id + ' attack.' + k);
+    if (m.alt) { // a second attack, of the other kind
+      assert.ok(typeof m.alt.name === 'string' && ['melee', 'ranged'].includes(m.alt.kind) && m.alt.kind !== m.attack.kind && typeof m.alt.fx === 'string', id + ' alt');
+      for (const k of ATK) assert.ok(typeof m.alt[k] === 'number', id + ' alt.' + k);
+    }
     assert.ok(m.traits && typeof m.traits === 'object' && !Array.isArray(m.traits), id + ' traits');
     assert.ok(m.level >= 1 && m.level <= 12 && m.hp > 0 && m.ac > 0 && m.speed > 0, id + ' sensible numbers');
   }

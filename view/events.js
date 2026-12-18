@@ -425,11 +425,12 @@ function onAttack(ev) {
     V.impacts.push({ at: start, fn: () => sfx('whoosh', 0.6) });
     V.impacts.push({ at, fn: () => hitTarget(ev, a, t, at, sign, n, dv, ang) });
   } else {
-    a.anims.push({ k: ev.fx === 'arrow' ? 'recoil' : 'cast', t0: start, dur: 0.3, vx: dv.x, vy: dv.y, lean: dv.lean });
+    const thrown = ev.fx === 'arrow' || ev.fx === 'javelin' || ev.fx === 'stone'; // shot or thrown by hand, not cast
+    a.anims.push({ k: thrown ? 'recoil' : 'cast', t0: start, dur: 0.3, vx: dv.x, vy: dv.y, lean: dv.lean });
     const dist = Math.abs(t.sq - a.sq) + Math.abs(t.lane - a.lane);
-    const fl = ev.fx === 'arrow' ? 0.1 + dist * 0.045 : 0.14 + dist * 0.06;
+    const fl = ev.fx === 'arrow' ? 0.1 + dist * 0.045 : thrown ? 0.14 + dist * 0.07 : 0.14 + dist * 0.06;
     const t0 = start + 0.05; at = t0 + fl;
-    V.fx.push({ k: ev.fx, t0, dur: fl, from: { lane: a.lane, sq: a.sq, ht: a.ht }, to: { lane: t.lane, sq: t.sq, ht: t.ht }, sign, miss: ev.hit ? 0 : (Math.random() < 0.5 ? -1 : 1) });
+    V.fx.push({ k: ev.fx, t0, dur: fl, from: { lane: a.lane, sq: a.sq, ht: a.ht }, to: { lane: t.lane, sq: t.sq, ht: t.ht }, sign, miss: ev.hit ? 0 : (Math.random() < 0.5 ? -1 : 1), big: a.rx >= 0.38 });
     V.impacts.push({ at: t0, fn: () => sfx(ev.fx === 'arrow' ? 'twang' : 'whoosh', ev.fx === 'arrow' ? 0.7 : 0.5) });
     V.impacts.push({ at, fn: () => hitTarget(ev, a, t, at, sign, n, dv, ang) });
   }
